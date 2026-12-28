@@ -44,34 +44,27 @@ jobs:
       - run: notch run build
       - run: notch run test
 
-  docker-image:
-    name: Docker image build and smoke test
+  compose:
+    name: Compose build and smoke test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build the Docker image
-        run: docker build -t track-arcade:ci .
-
-      - name: Smoke-test the container
+      - name: Write .env in demo mode
         run: |
-          docker run -d --name track-arcade-ci -e DEMO_MODE=true -p 3000:3000 track-arcade:ci
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3000/api/config >/dev/null 2>&1; then
-              echo "Server is up"
-              break
-            fi
-            echo "Waiting for the server to start... ($i)"
-            sleep 2
-          done
-          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/config)
-          echo "GET /api/config -> $code"
-          test "$code" = "200"
+          grep -v '^DEMO_MODE=' .env.example > .env
+          echo 'DEMO_MODE=true' >> .env
+
+      - name: Build and start both images
+        run: docker compose up -d --build
+
+      - name: Smoke-test the containers
+        run: scripts/smoke-test.sh
 
       - name: Container logs
         if: always()
-        run: docker logs track-arcade-ci || true
+        run: docker compose logs
 
-      - name: Stop the container
+      - name: Stop the containers
         if: always()
-        run: docker rm -f track-arcade-ci || true
+        run: docker compose down
