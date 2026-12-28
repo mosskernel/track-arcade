@@ -1,0 +1,29 @@
+# The web container's Caddy: serves the built web app from /srv and proxies
+# the API and the live game connection to the server on the same host.
+#
+#   - SITE_ADDRESS is the site address: `:3000` by default, `:${PORT}` from
+#     Compose, and PUBLIC_URL (automatic HTTPS) from the compose.https.yaml
+#     overlay.
+#   - SERVER_PORT is the port the server listens on at 127.0.0.1.
+{
+	# With host networking the admin API would be open to every local process.
+	# Nothing reloads the config at runtime, so it is turned off.
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	# reverse_proxy upgrades WebSocket connections by itself, so the live game
+	# connection on /socket.io/ needs no extra configuration.
+	@server path /api/* /socket.io/*
+	handle @server {
+		reverse_proxy 127.0.0.1:{$SERVER_PORT}
+	}
+
+	# Any path that is not a file gets index.html, so the web app's own routes
+	# (such as /join/ABCD) load. A missing asset gets it as text/html too.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
