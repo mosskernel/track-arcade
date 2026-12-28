@@ -72,7 +72,7 @@ const CONFUSING_BROWSER_GLOBALS = [
 const CODE_SPLITTING_MESSAGE =
     'Please use import() instead. More info: https://facebook.github.io/create-react-app/docs/code-splitting';
 
-// The React rule set Nx's flat/react preset applied, adapted from create-react-app. It comes before the base so
+// The React rule set, adapted from create-react-app. It comes before the base so
 // the base's TypeScript settings win where both set a rule.
 export default [
     {

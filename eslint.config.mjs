@@ -6,8 +6,8 @@ import tseslint from 'typescript-eslint';
 const TS_FILES = ['**/*.ts', '**/*.tsx', '**/*.cts', '**/*.mts'];
 const JS_FILES = ['**/*.js', '**/*.jsx', '**/*.cjs', '**/*.mjs'];
 
-// The rule settings Nx's flat/typescript and flat/javascript presets applied on top of the recommended sets.
-const NX_RULES = {
+// Rule settings applied on top of the recommended sets.
+const BASE_RULES = {
     '@typescript-eslint/explicit-member-accessibility': 'off',
     '@typescript-eslint/explicit-module-boundary-types': 'off',
     '@typescript-eslint/explicit-function-return-type': 'off',
@@ -41,7 +41,7 @@ export default tseslint.config(
                 ...globals.node,
             },
         },
-        rules: NX_RULES,
+        rules: BASE_RULES,
     },
     {
         files: JS_FILES,
