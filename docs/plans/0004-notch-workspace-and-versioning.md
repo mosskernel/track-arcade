@@ -48,7 +48,7 @@ The Workspace, every Target and the final dependency set. After the core, Nx is 
   - `apps/web/tsconfig.app.json`, `apps/web/tsconfig.spec.json`: replace `@nx/react/typings/cssmodule.d.ts` and `@nx/react/typings/image.d.ts` with `vite/client`.
   - Deleted: `nx.json`, `apps/server/project.json`, `apps/web/project.json`, `libs/contracts/project.json`, `jest.preset.js`, `jest.config.ts`.
 - **Verify:** `notch workspace` exits 0 and lists the four projects with their Versions, Targets and relationships. `notch run build` produces `dist/apps/server/server.js` and `dist/apps/web/index.html`. `npm ls nx` finds nothing. `git grep -l '@nx/' -- ':!docs' ':!CHANGELOG.md'` lists only the files tasks A and B own.
-- [ ] Done
+- [x] Done
 
 A task that finds it needs a package the core lacks stops and reports it, and the core is amended (record it under Deviations).
 
