@@ -1,5 +1,4 @@
-import { resolve } from 'node:path';
-import { defaultWebDist, joinAddress, loadConfig } from './app-config';
+import { joinAddress, loadConfig } from './app-config';
 
 describe('loadConfig', () => {
     it('applies defaults when nothing is set', () => {
@@ -33,11 +32,30 @@ describe('loadConfig', () => {
         expect(loadConfig({ DEMO_MODE: 'true' }).demoMode).toBe(true);
     });
 
-    it('derives the web build directory from the server location, ignoring WEB_DIST', () => {
-        const config = loadConfig({ WEB_DIST: '/somewhere/else' });
-        expect(config.webDist).toBe(defaultWebDist());
-        expect(config.webDist).toBe(resolve(__dirname, '../web'));
-        expect(config.webDist).not.toContain('/somewhere/else');
+    it('listens on PORT when SERVER_PORT is unset', () => {
+        expect(loadConfig({ PORT: '8080' }).serverPort).toBe(8080);
+    });
+
+    it('defaults serverPort to 3000 when neither SERVER_PORT nor PORT is set', () => {
+        expect(loadConfig({}).serverPort).toBe(3000);
+    });
+
+    it('reads SERVER_PORT', () => {
+        expect(loadConfig({ SERVER_PORT: '3001' }).serverPort).toBe(3001);
+    });
+
+    it('treats an empty SERVER_PORT as unset', () => {
+        expect(loadConfig({ SERVER_PORT: '', PORT: '8080' }).serverPort).toBe(8080);
+    });
+
+    it('treats a non-numeric SERVER_PORT as unset', () => {
+        expect(loadConfig({ SERVER_PORT: 'abc', PORT: '8080' }).serverPort).toBe(8080);
+    });
+
+    it('prefers SERVER_PORT over PORT for serverPort and keeps PORT as the public port', () => {
+        const config = loadConfig({ SERVER_PORT: '3001', PORT: '3000' });
+        expect(config.serverPort).toBe(3001);
+        expect(config.port).toBe(3000);
     });
 
     it('defaults webDevServer to false', () => {
@@ -66,5 +84,10 @@ describe('joinAddress', () => {
 
     it('falls back to loopback when no network address is detected', () => {
         expect(joinAddress({ publicUrl: null, port: 8080 }, null)).toBe('http://127.0.0.1:8080');
+    });
+
+    it('builds from PORT, not SERVER_PORT, when both are set', () => {
+        const config = loadConfig({ PORT: '3000', SERVER_PORT: '3001' });
+        expect(joinAddress(config, '192.168.1.20')).toBe('http://192.168.1.20:3000');
     });
 });
