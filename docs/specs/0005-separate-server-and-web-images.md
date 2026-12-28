@@ -116,37 +116,37 @@ The site address is `:${PORT}` by default. The HTTPS overlay sets it to `PUBLIC_
 
 Images
 
-- [ ] `notch run server/image` builds `track-arcade-server:<server version>`, and `notch run web/image` builds `track-arcade-web:<web version>`, each with the Version from its `notch.toml`.
-- [ ] The server image does not contain `dist/apps/web`, and the web image contains no Node.js.
-- [ ] After a commit that changes only files in `apps/web` (its `notch.toml` and `CHANGELOG.md` included), rebuilding the server image gives the same image ID. The same holds for web after a change only in `apps/server`.
-- [ ] With both containers running and a Room open, a change only in `apps/web` followed by `docker compose up -d --build` recreates only `web`. The Room still exists afterwards, and its phones reconnect.
-- [ ] Neither container runs as root.
+- [x] `notch run server/image` builds `track-arcade-server:<server version>`, and `notch run web/image` builds `track-arcade-web:<web version>`, each with the Version from its `notch.toml`.
+- [x] The server image does not contain `dist/apps/web`, and the web image contains no Node.js.
+- [x] After a commit that changes only files in `apps/web` (its `notch.toml` and `CHANGELOG.md` included), rebuilding the server image gives the same image ID. The same holds for web after a change only in `apps/server`.
+- [x] With both containers running and a Room open, a change only in `apps/web` followed by `docker compose up -d --build` recreates only `web`. The Room still exists afterwards, and its phones reconnect.
+- [x] Neither container runs as root.
 
 Plain Compose (`docker compose up -d --build`, with `DEMO_MODE=true`)
 
-- [ ] `GET http://127.0.0.1:3000/api/config` returns 200 with the client config, through Caddy.
-- [ ] `GET http://127.0.0.1:3000/` and `GET http://127.0.0.1:3000/join/ABCD` both return the web app's `index.html` with status 200.
-- [ ] `GET http://127.0.0.1:3000/assets/<a built file>` returns that file. `GET /assets/missing.js` does not return a JavaScript file.
-- [ ] `GET http://127.0.0.1:3000/socket.io/?EIO=4&transport=polling` returns a Socket.IO handshake, and a browser host can create a demo Room and a phone can join it.
-- [ ] The server is not reachable on the machine's network address at `SERVER_PORT`, only on `127.0.0.1`.
-- [ ] With `PUBLIC_URL` empty, the join address in `/api/config` is `http://<detected address>:3000`. With `PUBLIC_URL=https://arcade.example.com`, it is that URL.
-- [ ] With `SERVER_PORT=4001` in `.env`, both containers use 4001 and the app still works on port 3000.
+- [x] `GET http://127.0.0.1:3000/api/config` returns 200 with the client config, through Caddy.
+- [x] `GET http://127.0.0.1:3000/` and `GET http://127.0.0.1:3000/join/ABCD` both return the web app's `index.html` with status 200.
+- [x] `GET http://127.0.0.1:3000/assets/<a built file>` returns that file. `GET /assets/missing.js` does not return a JavaScript file.
+- [x] `GET http://127.0.0.1:3000/socket.io/?EIO=4&transport=polling` returns a Socket.IO handshake, and a browser host can create a demo Room and a phone can join it.
+- [x] The server is not reachable on the machine's network address at `SERVER_PORT`, only on `127.0.0.1`.
+- [x] With `PUBLIC_URL` empty, the join address in `/api/config` is `http://<detected address>:3000`. With `PUBLIC_URL=https://arcade.example.com`, it is that URL.
+- [x] With `SERVER_PORT=4001` in `.env`, both containers use 4001 and the app still works on port 3000.
 
 HTTPS overlay
 
-- [ ] `docker compose -f compose.yaml -f compose.https.yaml config` lists exactly the `server` and `web` services, with the certificate volumes on `web`.
-- [ ] With the overlay, the web container's site address is `PUBLIC_URL`, and it does not serve plain HTTP on `PORT`. (Certificate issuance is _unverified_ in CI.)
+- [x] `docker compose -f compose.yaml -f compose.https.yaml config` lists exactly the `server` and `web` services, with the certificate volumes on `web`.
+- [x] With the overlay, the web container's site address is `PUBLIC_URL`, and it does not serve plain HTTP on `PORT`. (Certificate issuance is _unverified_ in CI.)
 
 Server
 
-- [ ] With `SERVER_PORT` unset, the server listens on `PORT`. With both set, it listens on `SERVER_PORT` and builds the join address from `PORT`.
-- [ ] A production server (no `WEB_DEV_SERVER`) answers `GET /` with 404 and `GET /api/config` with 200.
-- [ ] `notch run dev` still serves the web app, the API and Socket.IO on http://127.0.0.1:3000 with live reload.
+- [x] With `SERVER_PORT` unset, the server listens on `PORT`. With both set, it listens on `SERVER_PORT` and builds the join address from `PORT`.
+- [x] A production server (no `WEB_DEV_SERVER`) answers `GET /` with 404 and `GET /api/config` with 200.
+- [x] `notch run dev` still serves the web app, the API and Socket.IO on http://127.0.0.1:3000 with live reload.
 
 Workflows and docs
 
-- [ ] CI builds both images, starts them with Compose, runs the checks above for `/api/config`, `/`, `/join/ABCD` and the Socket.IO handshake, prints both containers' logs, and removes them.
-- [ ] A release that includes `server` runs a job that checks out `server@<version>` and runs `notch run server/image`, and likewise for `web`. A release without `server` or `web` skips that job, and `publish` still runs.
-- [ ] `notch run prod` builds both images and starts them with the local `.env`.
-- [ ] `docs/guides/server-setup.md` and `.env.example` describe the two containers, `SERVER_PORT` and the `--remove-orphans` upgrade step. ARCHITECTURE.md describes the server as API-only in production.
-- [ ] ADR 0008 and ADR 0009 are marked superseded by ADR 0014.
+- [x] CI builds both images, starts them with Compose, runs the checks above for `/api/config`, `/`, `/join/ABCD` and the Socket.IO handshake, prints both containers' logs, and removes them.
+- [x] A release that includes `server` runs a job that checks out `server@<version>` and runs `notch run server/image`, and likewise for `web`. A release without `server` or `web` skips that job, and `publish` still runs.
+- [x] `notch run prod` builds both images and starts them with the local `.env`.
+- [x] `docs/guides/server-setup.md` and `.env.example` describe the two containers, `SERVER_PORT` and the `--remove-orphans` upgrade step. ARCHITECTURE.md describes the server as API-only in production.
+- [x] ADR 0008 and ADR 0009 are marked superseded by ADR 0014.
