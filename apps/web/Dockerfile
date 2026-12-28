@@ -23,8 +23,11 @@ FROM caddy:2-alpine AS runtime
 ENV SITE_ADDRESS=:3000 SERVER_PORT=3001
 # An unprivileged user that owns Caddy's data (certificates) and config state.
 # The caddy binary keeps cap_net_bind_service, so it can still bind 80 and 443.
-RUN addgroup -S caddy \
-    && adduser -S -D -H -G caddy caddy \
+# Its uid and gid are pinned, so the owner of files in the HTTPS overlay's
+# volumes stays the same across rebuilds (the setup guide's upgrade step uses
+# them); neither is taken in caddy:2-alpine.
+RUN addgroup -S -g 1001 caddy \
+    && adduser -S -D -H -u 1001 -G caddy caddy \
     && chown -R caddy:caddy /data /config
 COPY apps/web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist/apps/web /srv
