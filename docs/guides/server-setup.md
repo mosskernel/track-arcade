@@ -103,7 +103,7 @@ git pull
 docker compose up -d --build
 ```
 
-Add `-f compose.yaml -f compose.https.yaml` when you run the HTTPS overlay. A release is a git tag plus release notes; there is no image to download. Every update restarts the server, which ends all running games.
+Add `-f compose.yaml -f compose.https.yaml` when you run the HTTPS overlay. A release of the app is a `v<version>` git tag plus release notes (the `server@`, `web@` and `contracts@` tags version its parts); there is no image to download. Every update restarts the server, which ends all running games.
 
 ---
 
@@ -116,8 +116,8 @@ Linux is the supported platform. On Mac and Windows, Docker Desktop's host netwo
 ## 6. Development
 
 ```bash
-make dev-setup   # npm ci, then writes .env from .env.example with DEMO_MODE=true
-make dev
+make dev-setup   # installs notch, npm ci, then writes .env from .env.example with DEMO_MODE=true
+notch run dev
 ```
 
 - The NestJS server runs Vite as middleware, so the web app, API and sockets share one origin on `PORT` (3000), the same as in production ([ADR 0010](../adr/0010-single-origin-development-server.md)). Server code reloads on save; the web app hot-reloads.
@@ -126,18 +126,22 @@ make dev
 - With `DEMO_MODE=true` you can play a full game without Spotify. Open phones in separate browser profiles or private windows: each browser keeps one player seat.
 - `npm run prod` builds the Docker image locally and runs it with your `.env`, so you can check the artifact that ships with one command.
 
-Other commands:
+`make dev-setup` installs the [notch](https://github.com/twanman1412/notch-cli) Version pinned in `.notch-version` into `~/.local/bin` (set `NOTCH_INSTALL_DIR` for another folder, and make sure it is on your `PATH`). Every other command is a notch target, run from anywhere in the checkout:
 
 | Command | What it does |
 | :--- | :--- |
-| `make lint` | Lint, type-check and check formatting (Prettier). |
-| `make format` | Format everything with Prettier. |
-| `make test` | Unit and integration tests. |
-| `make build` | Builds the server to `dist/apps/server` and the web app to `dist/apps/web`. |
+| `notch run lint` | Lint, type-check and check formatting (Prettier). |
+| `notch run format` | Format everything with Prettier. |
+| `notch run test` | Unit and integration tests of every project. |
+| `notch run build` | Builds the server to `dist/apps/server` and the web app to `dist/apps/web`. |
+| `notch run clean` | Removes build output, coverage and tool caches. |
+| `notch run web/test` | One project's target (`server`, `web` or `contracts`). Inside a project's folder, `notch run test -- -t Room` passes the arguments to Jest. |
 
-CI runs `make lint`, `make test` and `make build`. `make help` lists every target.
+CI runs `notch run lint`, `notch run build` and `notch run test`. `notch workspace` lists every project and target.
 
 ### How it fits together
+
+The repository is a notch Workspace of four projects, each with its own Version, tags and `CHANGELOG.md`: `track-arcade` (the root, the app you run), which bundles `server` and `web`, which both bundle `contracts`.
 
 - `libs/contracts`: the types and events shared by server and web app, and the scoring rule.
 - `apps/server`: NestJS. `game/room.ts` holds the game rules; `rooms/` tracks rooms, connections and reconnects; `gateway/` is the socket layer; `spotify/` reads playlists with the host's token.

@@ -12,10 +12,10 @@ The initial proof-of-concept version of Track Arcade. A desktop application buil
 
 ## v1 (Authoritative Server-Client Architecture, Shared-screen mode) ✅
 
-Migrate the project into an Nx monorepo featuring an authoritative NestJS server and a decoupled React web client communicating over WebSockets.
+Migrate the project into a monorepo featuring an authoritative NestJS server and a decoupled React web client communicating over WebSockets.
 
 ### Core Features:
-- [x] **Nx Monorepo Structure:** `apps/server` (NestJS), `apps/web` (React + Vite), and `libs/contracts` (shared types, events, DTOs).
+- [x] **Monorepo Structure:** `apps/server` (NestJS), `apps/web` (React + Vite), and `libs/contracts` (shared types, events, DTOs).
 - [x] **Authoritative Server Engine:** Real-time room lobbies, game state, scoring, and turn management managed securely on the server via WebSockets. The server fetches the playlist itself, so release years never reach any client before they are revealed.
 - [x] **Shared-screen mode:** Main host screen acts as a dedicated stage display (QR code, album art, comparison year, scoreboard) and plays the music, while players join on their mobile phones with room code + nickname to use as controllers.
 - [x] **Runs anywhere:** The server serves the web client from a single origin. The same application runs on a machine in the living room (phones join over the local network) or on a public HTTPS domain; only the HTTPS layer differs.
