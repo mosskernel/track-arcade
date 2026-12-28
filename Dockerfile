@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1
 
-# Build stage: install all dependencies and run the Nx builds (server + web).
+# Build stage: install all dependencies and run the server and web bundlers.
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+RUN node apps/server/esbuild.config.cjs \
+    && npx vite build --config apps/web/vite.config.mts
 
 # Runtime stage: only the built output and the production dependencies.
 FROM node:22-slim AS runtime
