@@ -33,3 +33,7 @@ depends_on = ["server/build"]
 [targets.clean]
 description = "Remove build output, coverage and tool caches"
 command = "rm -rf dist coverage out node_modules/.vite .eslintcache"
+
+[targets.prod]
+description = "Build both images and run them with .env"
+command = "docker compose up --build"
