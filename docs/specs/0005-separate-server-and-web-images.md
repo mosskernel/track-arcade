@@ -1,6 +1,6 @@
 # 0005. Separate server and web images
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-27
 
 ## Problem
@@ -66,29 +66,29 @@ The site address is `:${PORT}` by default. The HTTPS overlay sets it to `PUBLIC_
 | Variable       | Read by        | Meaning                                                                                       |
 |----------------|----------------|-----------------------------------------------------------------------------------------------|
 | `PORT`         | server, web    | The public port: Caddy's in Compose, and the server's own in dev. The join address uses it. Default 3000. |
-| `SERVER_PORT`  | server, web    | **New.** The port the server listens on. When empty, the server listens on `PORT` (dev). Compose sets it to 3001 when unset. |
+| `SERVER_PORT`  | server, web    | **New.** The port the server listens on. When empty, and always in dev (`WEB_DEV_SERVER=true`), the server listens on `PORT`. Compose sets it to 3001 when unset. |
 | `BIND_ADDRESS` | server         | Where the server listens. Compose always sets `127.0.0.1`.                                     |
 | `PUBLIC_URL`   | server, web    | Join address, and with the HTTPS overlay Caddy's site address.                                |
 | others         | server         | Unchanged.                                                                                    |
 
 ### Server changes
 
-- `AppConfig` gains `serverPort` (`SERVER_PORT`, else `PORT`, else 3000) and loses `webDist`. `defaultWebDist()` and `serveWebClient()` are removed.
+- `AppConfig` gains `serverPort` (`SERVER_PORT`, else `PORT`, else 3000; in dev always `PORT`) and loses `webDist`. `defaultWebDist()` and `serveWebClient()` are removed.
 - The join address keeps using `port` (`PORT`), not `serverPort`.
 - In production, a request outside `/api` and `/socket.io` gets the server's 404. In dev, the Vite middleware answers it, as today.
 
 ### Compose
 
 - `compose.yaml`: services `server` and `web`, both `network_mode: host`, `env_file: .env`, `restart: unless-stopped`, each `build` naming its Dockerfile with the repo root as context and `image: track-arcade-<project>:local`. `server` gets `BIND_ADDRESS=127.0.0.1` and `SERVER_PORT=${SERVER_PORT:-3001}`, and `web` the same `SERVER_PORT`.
-- `compose.https.yaml`: sets the web container's site address to `PUBLIC_URL`, and adds the `caddy_data` and `caddy_config` volumes. It adds no service.
+- `compose.https.yaml`: sets the web container's site address to `PUBLIC_URL`, which it requires, and adds the `caddy_data` and `caddy_config` volumes. It adds no service.
 - The root `Dockerfile` and `Caddyfile` are removed.
 
 ### Targets (adding to spec 0004)
 
 | Target   | In             | Does                                                        |
 |----------|----------------|-------------------------------------------------------------|
-| `image`  | `server`       | `docker build -f Dockerfile -t track-arcade-server:<version> ../..` |
-| `image`  | `web`          | the same for `track-arcade-web:<version>`                   |
+| `image`  | `server`       | `scripts/build-image.sh server`: `docker build -f apps/server/Dockerfile -t track-arcade-server:<version> .` from the repo root |
+| `image`  | `web`          | `scripts/build-image.sh web`, the same for `track-arcade-web:<version>` |
 | `prod`   | `track-arcade` | `docker compose up --build`                                 |
 
 ## Decisions
@@ -101,15 +101,19 @@ The site address is `:${PORT}` by default. The HTTPS overlay sets it to `PUBLIC_
 - **Compose tags images `local`, not with a Version.** Compose can't read `notch.toml`, and generating the compose file or wrapping `docker compose` would break the `git pull` and `docker compose up -d --build` update path of ADR 0009. The Version-tagged images come from the `image` targets and the release check.
 - **Each image copies only what it builds from**, so that Docker's layer cache, and with it Compose, sees an image as unchanged when only another part changed.
 - **Image builds don't use notch**, which keeps the images free of build tools and independent of `.notch-version`.
-- **The `image` Targets run `scripts/build-image.sh <project>`.** notch doesn't put a Version into a command, so the script reads it from `notch project` and runs the `docker build` from the Contract.
+- **The `image` Targets run `scripts/build-image.sh <project>`.** notch doesn't put a Version into a command, so the script reads it from `notch project` and runs the `docker build` from the Contract. It accepts only `server` or `web`.
 - **Compose gives Caddy its site address as `SITE_ADDRESS`**: `:${PORT:-3000}` in `compose.yaml`, `${PUBLIC_URL}` in the HTTPS overlay, `:3000` as the image's default. Operators never set it, so it is not in `.env.example`.
+- **Caddy's admin API is off** (`{ admin off }`). With host networking it would be open to every local process, and nothing reloads the config at runtime.
+- **The HTTPS overlay requires `PUBLIC_URL`** (`${PUBLIC_URL:?…}`), so Compose stops with a message instead of starting Caddy without a site address.
 - **Every path that matches no file gets `index.html`**, `/assets/…` included. A missing asset therefore comes back as HTML, never as JavaScript.
 - **The server's `Host screen:` log line shows `PORT`**, the address people open, not `SERVER_PORT`.
 - **A production 404 is Nest's default 404.**
 - **The web container runs Caddy as a `caddy` user it creates**, which owns `/data` and `/config`. The base image's `caddy` binary may bind 80 and 443 without root.
-- **`notch run prod` replaces `npm run prod`.** The npm script is removed, so the command lives in one place.
+- **The `caddy` user has uid and gid 1001**, pinned so volume ownership is stable. The old overlay's Caddy ran as root, so upgrading an HTTPS install from before the split needs a one-time `chown -R 1001:1001` of the `caddy_data` and `caddy_config` volumes. The setup guide documents it; a documented step was chosen over an automatic one.
+- **In dev the server always listens on `PORT`** and ignores `SERVER_PORT`, so `notch run dev` works unchanged when `.env` sets `SERVER_PORT`.
+- **`notch run prod` replaces `npm run prod`.** The npm script is removed, so the command lives in one place. It was the only one, so `package.json` has no `scripts` block.
 - **The release check is two jobs, `server-image` and `web-image`.** Each runs only when the release includes its project, and they replace the old `image` job for `track-arcade`. `publish` needs both and tolerates their being skipped.
-- **CI's checks live in `scripts/smoke-test.sh`**, so they also run locally against Compose or `notch run dev`.
+- **CI's checks live in `scripts/smoke-test.sh`**, so they also run locally against Compose or `notch run dev`. It requires `/api/config` to answer JSON, because Vite's dev fallback answers every path with `index.html` and 200. It also checks that a built asset is JavaScript and `/assets/missing.js` isn't, and skips that half in dev. CI's `compose` job also checks that both containers run as non-root, the images' contents, that the server binds only loopback, and the HTTPS overlay's config.
 - **Assumption:** operators who upgrade run `docker compose up -d --build --remove-orphans`, so the old `app` service (and the overlay's `caddy`) is removed. The setup guide says so.
 
 ## Acceptance criteria
