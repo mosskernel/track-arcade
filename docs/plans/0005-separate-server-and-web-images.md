@@ -2,7 +2,7 @@
 
 - **Spec:** [0005](../specs/0005-separate-server-and-web-images.md)
 - **Branch:** `feat/separate-server-and-web-images`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
@@ -41,7 +41,7 @@ The contract is mostly names that several tasks must spell the same way. Only tw
 - `.dockerignore` (root, shared by both builds): unchanged unless a build needs it. It already leaves out `node_modules`, `dist`, `.git`, `.env`.
 
 - **Verify:** `bash scripts/build-image.sh server` reaches `docker build` with `-f apps/server/Dockerfile -t track-arcade-server:1.0.2` (fails only because the Dockerfile does not exist yet); `shellcheck scripts/build-image.sh` if available; `notch run lint` and `notch run test` still pass.
-- [ ] Done
+- [x] Done
 
 ## Tasks
 
@@ -115,4 +115,4 @@ The contract is mostly names that several tasks must spell the same way. Only tw
 
 ## Deviations
 
-<Filled in during implementation.>
+- **Core:** the spec's Targets table has the `image` Target run `docker build` directly; the plan's `scripts/build-image.sh` does it instead, because notch can't put a Version into a command. The script accepts only `server` or `web`. Move into the spec's Decisions at close-out.
