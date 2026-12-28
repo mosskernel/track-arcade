@@ -8,7 +8,7 @@
 services:
   web:
     environment:
-      SITE_ADDRESS: ${PUBLIC_URL}
+      SITE_ADDRESS: ${PUBLIC_URL:?set PUBLIC_URL in .env for the HTTPS overlay}
     volumes:
       # Certificates and ACME state survive restarts and rebuilds, so no new
       # certificate is requested on each deploy.
