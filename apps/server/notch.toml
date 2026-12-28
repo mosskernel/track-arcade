@@ -1,0 +1,23 @@
+[project]
+name = "server"
+version = "1.0.2"
+tag = "server@{version}"
+
+[project.bundles]
+contracts = "1.0.2"
+
+[targets.build]
+description = "Bundle the server into dist/apps/server/server.js with esbuild"
+command = "node esbuild.config.cjs"
+
+[targets.test]
+description = "Run the server's Jest tests"
+command = "npx jest -c jest.config.cts"
+
+[targets.lint]
+description = "Lint the server with ESLint and type-check its app and spec tsconfigs"
+command = [
+    "npx eslint .",
+    "npx tsc --noEmit -p tsconfig.app.json",
+    "npx tsc --noEmit -p tsconfig.spec.json",
+]
