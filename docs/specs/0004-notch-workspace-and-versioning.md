@@ -203,6 +203,8 @@ What the actions produce, from notch-action's spec, for reference in the criteri
 - **Reading, the ESLint rules** stay the ones Nx's presets applied, now configured from `@eslint/js`, `typescript-eslint`, `eslint-config-prettier` and, for web, the React, hooks, a11y and import plugins directly. `globals` becomes a direct devDependency.
 - **Reading, `package.json` scripts:** only `prod` (`docker compose up --build`) stays, until spec 0005 replaces it with `notch run prod`. `start` goes with Nx.
 - **Reading, CI** installs notch with `scripts/install-notch.sh` and puts its folder on the `PATH`, as contributors do.
+- **Until spec 0005, one image job.** Agreed with the maintainer: `release.yml` has a single image job between `release` and `publish`. It runs when `projects` contains `track-arcade` and builds the root `Dockerfile` from that tag, as `make release` did. The Dockerfile's build stage runs esbuild and `vite build` directly instead of `npm run build`. Spec 0005 replaces both with its two images.
+- **The Nx criterion excludes `docs/specs/` and `docs/plans/`**, agreed with the maintainer, since this spec itself names Nx. `ROADMAP.md` is rewritten so it no longer mentions Nx.
 - **Reading, the release workflow criteria** that need a push to `develop` or a release merge are checked after this change is merged, on the first release. Before that the workflows are checked statically.
 
 ## Acceptance criteria
@@ -221,7 +223,7 @@ Tooling
 - [ ] A relative import from `apps/web` into `libs/contracts/src`, or a deep import of `@track-arcade/contracts/...`, fails `notch run lint`.
 - [ ] `notch run dev` serves the web app, the API and Socket.IO on http://127.0.0.1:3000. A change to a server file restarts the server, a change to a web file hot-reloads, and one Ctrl-C stops both processes, with notch exiting 130.
 - [ ] `notch run format` rewrites a misformatted file. `notch run clean` removes `dist/` and `coverage/`.
-- [ ] `nx.json`, `project.json`, `jest.preset.js` and the root `jest.config.ts` no longer exist, and `npm ls nx` reports no `nx` package. No file outside `CHANGELOG.md`, the ADRs and `docs/designs/` mentions Nx.
+- [ ] `nx.json`, `project.json`, `jest.preset.js` and the root `jest.config.ts` no longer exist, and `npm ls nx` reports no `nx` package. No file outside `CHANGELOG.md`, the ADRs, `docs/designs/`, `docs/specs/` and `docs/plans/` mentions Nx.
 - [ ] `package.json` has `"private": true` and no `version`.
 - [ ] `make` has no target besides `dev-setup` (and the default help, if kept).
 

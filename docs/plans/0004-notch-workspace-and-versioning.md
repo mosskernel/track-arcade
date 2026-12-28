@@ -2,7 +2,7 @@
 
 - **Spec:** [0004](../specs/0004-notch-workspace-and-versioning.md)
 - **Branch:** `feat/notch-workspace`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
