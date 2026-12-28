@@ -58,6 +58,13 @@ describe('loadConfig', () => {
         expect(config.port).toBe(3000);
     });
 
+    it('listens on PORT in dev even when SERVER_PORT is set', () => {
+        const config = loadConfig({ WEB_DEV_SERVER: 'true', SERVER_PORT: '4001', PORT: '3000' });
+
+        expect(config.serverPort).toBe(3000);
+        expect(config.port).toBe(3000);
+    });
+
     it('defaults webDevServer to false', () => {
         expect(loadConfig({}).webDevServer).toBe(false);
     });
