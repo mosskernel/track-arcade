@@ -42,16 +42,19 @@ A project's own commits bump it. A new Version of a project it bundles raises it
 
 Run `make dev-setup` once: it installs the notch Version in `.notch-version`, runs `npm ci` and writes `.env` from `.env.example`. Everything else is a notch Target, run from anywhere in the repository:
 
-| Command               | Does                                                            |
-|-----------------------|-----------------------------------------------------------------|
-| `notch run dev`       | runs server and web app on http://127.0.0.1:3000, live reload   |
-| `notch run build`     | builds the server and the web app into `dist/`                  |
-| `notch run test`      | runs the tests of every project                                 |
-| `notch run lint`      | lints and type-checks every project, then checks formatting     |
-| `notch run format`    | formats everything with Prettier                                |
-| `notch run clean`     | removes build output, coverage and tool caches                  |
-| `notch run web/test`  | runs `<project>/<target>`: one project's Target, in any folder  |
-| `notch workspace`     | lists the projects, their Versions, Targets and relationships   |
+| Command                  | Does                                                              |
+|--------------------------|-------------------------------------------------------------------|
+| `notch run dev`          | runs server and web app on http://127.0.0.1:3000, live reload     |
+| `notch run build`        | builds the server and the web app into `dist/`                    |
+| `notch run test`         | runs the tests of every project                                   |
+| `notch run lint`         | lints and type-checks every project, then checks formatting       |
+| `notch run format`       | formats everything with Prettier                                  |
+| `notch run clean`        | removes build output, coverage and tool caches                    |
+| `notch run prod`         | builds both Docker images and runs them with `.env` (Compose)     |
+| `notch run server/image` | builds the server's image, `track-arcade-server:<version>`        |
+| `notch run web/image`    | builds the web app's image, `track-arcade-web:<version>`          |
+| `notch run web/test`     | runs `<project>/<target>`: one project's Target, in any folder    |
+| `notch workspace`        | lists the projects, their Versions, Targets and relationships     |
 
 Inside a project's folder a plain name means that project's Target: `cd apps/server && notch run test -- -t Room` runs the server tests matching `Room` (arguments after `--` go to Jest). At the root it means the repository-wide Target.
 
