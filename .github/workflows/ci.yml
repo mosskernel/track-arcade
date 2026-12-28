@@ -12,9 +12,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  NX_NO_CLOUD: true
-
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -25,7 +22,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: make lint
+      - name: Install notch
+        run: |
+          NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: notch run lint
 
   build-test:
     runs-on: ubuntu-latest
@@ -36,8 +37,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: make build
-      - run: make test
+      - name: Install notch
+        run: |
+          NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: notch run build
+      - run: notch run test
 
   docker-image:
     name: Docker image build and smoke test

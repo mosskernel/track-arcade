@@ -6,19 +6,22 @@ Track Arcade is a music party game for Spotify playlists. One Node.js process do
 
 ## Commands
 
-| Task                      | Command          | Notes                                                                         |
-|---------------------------|------------------|-------------------------------------------------------------------------------|
-| Install, write `.env`     | `make dev-setup` | `npm ci`, then `.env` from `.env.example` with `DEMO_MODE=true`               |
-| Dev server (live reload)  | `make dev`       | `nx run server:serve`: esbuild watch + Vite middleware, http://127.0.0.1:3000 |
-| Build                     | `make build`     | `dist/apps/server/server.js` and `dist/apps/web/`                             |
-| Test                      | `make test`      | Jest in all three projects (214 server, 182 web, 50 contracts tests)           |
-| Lint, type-check, format  | `make lint`      | ESLint + `tsc` per project, then `prettier --check .`                         |
-| Format                    | `make format`    |                                                                               |
-| Run the built app         | `npm start`      | builds both, then `node dist/apps/server/server.js`                           |
-| Run with Docker           | `docker compose up -d` | add `-f compose.https.yaml` for Caddy + TLS; _unverified here_          |
-| Release image             | `make release`   | local `docker build` only; CI runs it after a release; _unverified here_      |
+The repository is a notch Workspace ([`notch-workspace.toml`](notch-workspace.toml)) of four projects, each with a `notch.toml`: `track-arcade` at the root, `server`, `web` and `contracts`. Root Targets depend on the members' Targets; a plain name runs the Target of the project whose folder you are in, and `<project>/<target>` runs one project's from anywhere.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `make lint`, `make build`, `make test` and a Docker smoke test against `GET /api/config`. [`release-pr.yml`](.github/workflows/release-pr.yml) and [`release.yml`](.github/workflows/release.yml) drive Nx Release (see AGENTS.md).
+| Task                     | Command                | Notes                                                                                         |
+|--------------------------|------------------------|-----------------------------------------------------------------------------------------------|
+| Install, write `.env`    | `make dev-setup`       | installs notch from `.notch-version`, `npm ci`, then `.env` with `DEMO_MODE=true`             |
+| Dev server (live reload) | `notch run dev`        | `server/build`, then `scripts/dev.sh`: esbuild watch + Vite middleware, http://127.0.0.1:3000 |
+| Build                    | `notch run build`      | `server/build` and `web/build`: `dist/apps/server/server.js` and `dist/apps/web/`             |
+| Test                     | `notch run test`       | Jest in all three projects (214 server, 182 web, 50 contracts tests)                          |
+| One project's tests      | `notch run web/test`   | in a project's folder: `notch run test -- -t Room` passes the arguments to Jest               |
+| Lint, type-check, format | `notch run lint`       | ESLint + `tsc` per project, then `prettier --check .`                                         |
+| Format                   | `notch run format`     | `prettier --write .`                                                                          |
+| Clean                    | `notch run clean`      | removes `dist/`, `coverage/` and tool caches                                                  |
+| Projects and Targets     | `notch workspace`      | Versions, Targets and `bundles`/`uses` of the four projects                                   |
+| Run with Docker          | `docker compose up -d` | add `-f compose.https.yaml` for Caddy + TLS; _unverified here_                                |
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) installs notch with [`scripts/install-notch.sh`](scripts/install-notch.sh), runs `notch run lint`, `notch run build`, `notch run test` and a Docker smoke test against `GET /api/config`. [`release-pr.yml`](.github/workflows/release-pr.yml) and [`release.yml`](.github/workflows/release.yml) wire up notch-action's `release-pr`, `release` and `publish`: one release pull request from `release/next` into `master`, then a tag and a draft GitHub release per released project, the Docker image build when `track-arcade` is released, and publishing (see AGENTS.md and ADR 0013).
 
 ## Layout
 
@@ -45,7 +48,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `make lint`, `m
 - [`apps/web/test/`](apps/web/test/): `FakeSocket`, the shared `RoomState` fixtures ([`room-state.ts`](apps/web/test/room-state.ts): `roomStateFixture`, `timelineGame`, `revealedTrack`) and the Jest setup for the web tests.
 - [`docs/`](docs/): [specs](docs/specs/), [ADRs](docs/adr/), [guides](docs/guides/), the v1 [design doc](docs/designs/) and [agent docs](docs/agents/). `docs/reviews/` is git-ignored.
 - Deployment: [`Dockerfile`](Dockerfile) (two stages, runs `dist/apps/server/server.js`), [`compose.yaml`](compose.yaml) (host networking), and [`compose.https.yaml`](compose.https.yaml) + [`Caddyfile`](Caddyfile) (TLS overlay, ADR 0009).
-- Uninteresting: `dist/`, `node_modules/`, `.nx/` (generated), `apps/web/public/` (icons).
+- Uninteresting: `dist/`, `node_modules/`, `apps/web/public/` (icons).
 
 ## Flow: a player's guess
 
@@ -76,7 +79,7 @@ Creating a room takes the same path: `HostSetup` → `host:create` with the host
 
 - **Release years must not reach a browser before the reveal.** `Room.toState()` copies `currentTrack` field by field so that `releaseYear` stays out. A rules module's `toState()` must never expose the current song's year before `judge()`; `RoomState.startingSong` (with its `releaseYear`) and Timeline's `row` are face up on purpose, which is why `Room` takes the **Starting song** out of the deck: playing it as a turn would give a free point. The current song only joins the `row` in `judge()`. Playlists load on the server for the same reason (ADR 0007). Never spread a `RevealedTrack` into state.
 - **The esbuild build relies on decorator metadata.** [`esbuild.config.cjs`](apps/server/esbuild.config.cjs) transpiles every `.ts` with `tsc` so that Nest can inject by constructor type. If you remove that plugin or add `isolatedModules`-only transpiling, DI breaks at runtime and the tests still pass. The esbuild bundle and the tests compile through different paths (esbuild vs ts-jest).
-- **Paths are resolved relative to something other than the source.** `defaultWebDist()` resolves `../web` from `__dirname`, which only works from the bundle in `dist/apps/server/`. The Vite middleware uses `process.cwd()/apps/web`, so `make dev` must run from the repo root.
+- **Paths are resolved relative to something other than the source.** `defaultWebDist()` resolves `../web` from `__dirname`, which only works from the bundle in `dist/apps/server/`. The Vite middleware uses `process.cwd()/apps/web`, so the dev server must run from the repo root, which `notch run dev` does (the root project's Steps run there).
 - **All state lives in memory, in one process.** A restart loses every room, and you cannot run two instances. Rooms close after 30 minutes idle, and disconnected players are removed after 60 s (`RoomsService`).
 - **Spotify login breaks on `localhost`.** Spotify accepts only `127.0.0.1` as a plain-HTTP redirect, so `HostPage` redirects `localhost` → `127.0.0.1`. Use `127.0.0.1` in dev.
 - **Browsers block audio until a click.** `useHostPlayback().activate` must run from a click handler. Without one, the host shows a "start playback" prompt (`needsActivation`).

@@ -1,0 +1,35 @@
+[project]
+name = "track-arcade"
+version = "1.0.2"
+
+[project.bundles]
+server = "1.0.2"
+web = "1.0.2"
+
+[targets.build]
+description = "Build the server and the web app into dist/"
+command = "true"
+depends_on = ["server/build", "web/build"]
+
+[targets.test]
+description = "Run the tests of every project"
+command = "true"
+depends_on = ["contracts/test", "server/test", "web/test"]
+
+[targets.lint]
+description = "Lint and type-check every project, then check formatting with Prettier"
+command = "npx prettier --check ."
+depends_on = ["contracts/lint", "server/lint", "web/lint"]
+
+[targets.format]
+description = "Format everything with Prettier"
+command = "npx prettier --write ."
+
+[targets.dev]
+description = "Run the server and web app on http://127.0.0.1:3000 with live reload"
+command = "bash scripts/dev.sh"
+depends_on = ["server/build"]
+
+[targets.clean]
+description = "Remove build output, coverage and tool caches"
+command = "rm -rf dist coverage out node_modules/.vite .eslintcache"
