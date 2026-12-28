@@ -101,6 +101,15 @@ The site address is `:${PORT}` by default. The HTTPS overlay sets it to `PUBLIC_
 - **Compose tags images `local`, not with a Version.** Compose can't read `notch.toml`, and generating the compose file or wrapping `docker compose` would break the `git pull` and `docker compose up -d --build` update path of ADR 0009. The Version-tagged images come from the `image` targets and the release check.
 - **Each image copies only what it builds from**, so that Docker's layer cache, and with it Compose, sees an image as unchanged when only another part changed.
 - **Image builds don't use notch**, which keeps the images free of build tools and independent of `.notch-version`.
+- **The `image` Targets run `scripts/build-image.sh <project>`.** notch doesn't put a Version into a command, so the script reads it from `notch project` and runs the `docker build` from the Contract.
+- **Compose gives Caddy its site address as `SITE_ADDRESS`**: `:${PORT:-3000}` in `compose.yaml`, `${PUBLIC_URL}` in the HTTPS overlay, `:3000` as the image's default. Operators never set it, so it is not in `.env.example`.
+- **Every path that matches no file gets `index.html`**, `/assets/…` included. A missing asset therefore comes back as HTML, never as JavaScript.
+- **The server's `Host screen:` log line shows `PORT`**, the address people open, not `SERVER_PORT`.
+- **A production 404 is Nest's default 404.**
+- **The web container runs Caddy as a `caddy` user it creates**, which owns `/data` and `/config`. The base image's `caddy` binary may bind 80 and 443 without root.
+- **`notch run prod` replaces `npm run prod`.** The npm script is removed, so the command lives in one place.
+- **The release check is two jobs, `server-image` and `web-image`.** Each runs only when the release includes its project, and they replace the old `image` job for `track-arcade`. `publish` needs both and tolerates their being skipped.
+- **CI's checks live in `scripts/smoke-test.sh`**, so they also run locally against Compose or `notch run dev`.
 - **Assumption:** operators who upgrade run `docker compose up -d --build --remove-orphans`, so the old `app` service (and the overlay's `caddy`) is removed. The setup guide says so.
 
 ## Acceptance criteria
