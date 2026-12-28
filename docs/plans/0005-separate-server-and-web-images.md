@@ -111,7 +111,7 @@ The contract is mostly names that several tasks must spell the same way. Only tw
   - `notch run prod` builds both images and starts them with `.env`.
   - Release workflow: `actionlint` passes; read the `if:` conditions against a `projects` output with only `contracts` (both image jobs skipped, `publish` runs) and one with `web` (only `web-image`).
   - Finally `docker compose down --remove-orphans`.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
@@ -119,3 +119,4 @@ The contract is mostly names that several tasks must spell the same way. Only tw
 - **C:** the Caddyfile has a global `{ admin off }`: with host networking Caddy's admin API on localhost:2019 would be open to every process on the host, and nothing reloads the config at runtime.
 - **D:** `prod` was the only npm script, so the whole `scripts` block left `package.json`.
 - **E:** the smoke test also requires `/api/config` to answer JSON (first byte `{`), because Vite's dev fallback answers any path with `index.html` and 200. `ci.yml` writes `.env` by replacing `.env.example`'s `DEMO_MODE=` line.
+- **Integration:** no wiring fixes. The browser walk's web-only change was a code line, not a comment, because minification drops comments. `scripts/smoke-test.sh` has no `-k`, so it can't run against the HTTPS overlay's internal certificate; those paths were checked by hand.
