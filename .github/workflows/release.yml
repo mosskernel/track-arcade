@@ -1,8 +1,10 @@
 name: Release
 
 # Runs when the release pull request from release/next merges into master: tags
-# the released Projects with draft GitHub releases, builds the image, then
-# publishes the drafts and merges master back into develop.
+# the released Projects with draft GitHub releases, builds the server and web
+# images from their tags when those Projects are released, then publishes the
+# drafts and merges master back into develop. A failed image build keeps every
+# draft unpublished.
 
 on:
   pull_request:
@@ -29,28 +31,59 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN }}
           draft: true
 
-  # A release ships no artifacts: operators build the image from a checkout
-  # (ADR 0009). This builds it once more as a check on the tagged code, until
-  # spec 0005 gives server and web an image each.
-  image:
+  # A release ships no artifacts: operators build the images from a checkout.
+  # Each job builds one Project's image from its tag, as a check on the tagged
+  # code, and runs only when the release includes that Project.
+  server-image:
     needs: release
-    if: contains(fromJSON(needs.release.outputs.projects).*.name, 'track-arcade')
+    if: contains(fromJSON(needs.release.outputs.projects).*.name, 'server')
     runs-on: ubuntu-latest
     steps:
       - id: project
         env:
           PROJECTS: ${{ needs.release.outputs.projects }}
         run: |
-          jq -r '.[] | select(.name == "track-arcade") | "tag=\(.tag)\nversion=\(.version)"' <<<"$PROJECTS" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | select(.name == "server") | "tag=\(.tag)"' <<<"$PROJECTS" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.project.outputs.tag }}
-      - env:
-          VERSION: ${{ steps.project.outputs.version }}
-        run: docker build -t "track-arcade:$VERSION" .
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install notch
+        run: |
+          NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: notch run server/image
+
+  web-image:
+    needs: release
+    if: contains(fromJSON(needs.release.outputs.projects).*.name, 'web')
+    runs-on: ubuntu-latest
+    steps:
+      - id: project
+        env:
+          PROJECTS: ${{ needs.release.outputs.projects }}
+        run: |
+          jq -r '.[] | select(.name == "web") | "tag=\(.tag)"' <<<"$PROJECTS" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.project.outputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install notch
+        run: |
+          NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: notch run web/image
 
   publish:
-    needs: [release, image]
+    needs: [release, server-image, web-image]
     if: ${{ !failure() && !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
