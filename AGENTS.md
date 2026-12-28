@@ -19,7 +19,7 @@ A music party game for Spotify playlists. A [notch](https://github.com/twanman14
 - Work on a branch off `develop` (`feat/…`, `fix/…`, `chore/…`, `docs/…`), with [Conventional Commits](https://www.conventionalcommits.org/).
 - Pull requests are squash-merged into `develop`.
 - Each push to `develop` runs notch-action's `release-pr`: `notch version --all` on `release/next`, and one release pull request into `master` with the new Versions, each project's changelog section and notch's warnings at the top. Nothing to release closes an open one.
-- Merging it (as a merge commit) tags each released project and creates a draft GitHub release per tag. When `track-arcade` is released, CI builds its Docker image from the tag; then `publish` publishes the drafts and merges `master` back into `develop`. A failed image build leaves every draft unpublished, and rerunning the failed jobs finishes the release.
+- Merging it (as a merge commit) tags each released project and creates a draft GitHub release per tag. When `server` or `web` is released, CI builds that project's Docker image (`track-arcade-server`, `track-arcade-web`) from its tag, as a check; then `publish` publishes the drafts and merges `master` back into `develop`. A failed image build leaves every draft unpublished, and rerunning the failed jobs finishes the release.
 
 ## Versions
 

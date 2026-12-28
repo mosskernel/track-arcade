@@ -1,8 +1,13 @@
 # Running Track Arcade
 
-Track Arcade is one server process. It serves the web app, the API and the live game connection on a single port.
+Track Arcade runs as two containers on one address ([ADR 0014](../adr/0014-separate-server-and-web-images-on-one-origin.md)):
 
-Where it runs is an infrastructure concern: the same application runs on a computer in the living room (phones join over the local network) or on a server with a public domain. The only difference the application sees is whether HTTPS is available, because Spotify login and playback need a secure browser context ([ADR 0009](../adr/0009-two-layer-docker-compose-deployment.md)).
+- **server** (`track-arcade-server`): the NestJS server, with the API and the live game connection (Socket.IO). It listens on `127.0.0.1:${SERVER_PORT}` (3001), so only the web container reaches it.
+- **web** (`track-arcade-web`): Caddy with the built web app. It listens on `PORT` (3000), hands out the built files, answers any other page path (`/host`, `/join/ABCD`) with the web app, and passes `/api/*` and `/socket.io/*` on to the server.
+
+The host screen and phones open `http://<machine address>:3000`, and never see the server's own port. Because each part has its own container, an update that changes only the web app restarts only the web container, and the Rooms on the server keep running.
+
+Where it runs is an infrastructure concern: the same application runs on a computer in the living room (phones join over the local network) or on a server with a public domain. The only difference the application sees is whether HTTPS is available, because Spotify login and playback need a secure browser context.
 
 You need **Docker** (with the Compose plugin), a **git checkout of this repository** and a **Spotify app** (below). Linux is the supported platform; see the [Mac and Windows note](#mac-and-windows).
 
@@ -47,13 +52,14 @@ cp .env.example .env
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `SPOTIFY_CLIENT_ID` | Yes | Client ID of your Spotify app. |
-| `PUBLIC_URL` | With a domain | The address other devices use to reach the server, e.g. `https://arcade.example.com`. Used for the QR code and join link. When unset, the server uses `http://<detected network address>:<port>`. |
-| `PORT` | No | Port the server listens on. Default `3000`. |
-| `BIND_ADDRESS` | No | Which interface to listen on. Default is all interfaces. The HTTPS overlay sets it to `127.0.0.1` so the server is reachable only through Caddy. |
+| `PUBLIC_URL` | With a domain | The address other devices use to reach Track Arcade, e.g. `https://arcade.example.com`. Used for the QR code and join link. When unset, the server uses `http://<detected network address>:<PORT>`. With the HTTPS overlay, the web container serves this address. |
+| `PORT` | No | The public port, the one the host screen and phones open. With Docker Compose the web container listens on it; in development the server does. The join address uses it. Default `3000`. |
+| `SERVER_PORT` | No | The port the server listens on. Docker Compose uses `3001` when it is empty, and the web container passes `/api` and `/socket.io` on to it. In development, empty means `PORT`. |
+| `BIND_ADDRESS` | No | Which interface the server listens on. Default is all interfaces. Docker Compose always sets it to `127.0.0.1`, so the server is reachable only through the web container. |
 | `DEMO_MODE` | No | `true` adds a built-in playlist that works without Spotify (no music). Useful for development and testing. |
 | `LOG_LEVEL` | No | `debug` for more detailed server logs. |
 
-The application has no notion of "local" or "hosted": `PUBLIC_URL` is the one join-address setting, and `BIND_ADDRESS` is a plain networking setting.
+The application has no notion of "local" or "hosted": `PUBLIC_URL` is the one join-address setting, and `PORT`, `SERVER_PORT` and `BIND_ADDRESS` are plain networking settings.
 
 ---
 
@@ -63,7 +69,7 @@ The application has no notion of "local" or "hosted": `PUBLIC_URL` is the one jo
 docker compose up -d
 ```
 
-This builds the image from your checkout and runs the application with host networking, so it detects the machine's real network address. The server prints two addresses:
+This builds both images from your checkout (`track-arcade-server:local` and `track-arcade-web:local`) and starts the `server` and `web` containers with host networking, so the server detects the machine's real network address and the web container reaches the server on `127.0.0.1`. The server prints two addresses:
 
 ```
 Host screen: http://127.0.0.1:3000
@@ -72,15 +78,15 @@ Phones join via http://192.168.1.20:3000
 
 Open the **host screen address on the computer connected to the TV** and choose **Host a game**. It has to be `127.0.0.1` so Spotify accepts the login. The QR code in the lobby automatically uses the network address for phones.
 
-If phones can't connect, check that they're on the same Wi-Fi and that the computer's firewall allows incoming connections on the port.
+If phones can't connect, check that they're on the same Wi-Fi and that the computer's firewall allows incoming connections on `PORT`. Only `PORT` needs to be open: the server's own port (`SERVER_PORT`) listens on `127.0.0.1` only.
 
-Rooms are kept in memory, so restarting the server ends all running games. Run a single instance.
+Rooms are kept in memory, so restarting the `server` container ends every Room. Restarting `web` does not: phones and the host screen reconnect on their own. Run a single instance.
 
 ---
 
 ## 4. Add HTTPS
 
-To serve the game on a public domain, add the HTTPS overlay. It runs Caddy, which obtains certificates for the domain in `PUBLIC_URL` and sets `BIND_ADDRESS=127.0.0.1` so the application is reachable only through Caddy.
+To serve the game on a public domain, add the HTTPS overlay. It adds no container: it makes Caddy in the web container serve `PUBLIC_URL` on ports 80 and 443 instead of plain HTTP on `PORT`, and obtain the certificate for that domain. The certificates are kept in the `caddy_data` and `caddy_config` volumes, so they survive rebuilds.
 
 1. Point your domain's DNS at the server and set `PUBLIC_URL=https://<your-domain>` in `.env`.
 2. Register `https://<your-domain>/callback` in the Spotify dashboard.
@@ -100,10 +106,12 @@ Track the `master` branch and rebuild:
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 ```
 
-Add `-f compose.yaml -f compose.https.yaml` when you run the HTTPS overlay. A release of the app is a `v<version>` git tag plus release notes (the `server@`, `web@` and `contracts@` tags version its parts); there is no image to download. Every update restarts the server, which ends all running games.
+Add `-f compose.yaml -f compose.https.yaml` when you run the HTTPS overlay. `--remove-orphans` removes containers of services that no longer exist: the first time you update from a version with a single `app` container (and the overlay's separate `caddy` container), it removes those, so they don't hold on to the ports.
+
+A release of the app is a `v<version>` git tag plus release notes (the `server@`, `web@` and `contracts@` tags version its parts); there is no image to download. Each image is built only from its own project and `contracts`, so Compose recreates only the containers whose part changed. A release that changes only the web app (`web@…`) recreates `web` and leaves `server` running, so Rooms in progress carry on and phones reconnect. A release that changes the server restarts `server`, which ends every Room.
 
 ---
 
@@ -120,11 +128,11 @@ make dev-setup   # installs notch, npm ci, then writes .env from .env.example wi
 notch run dev
 ```
 
-- The NestJS server runs Vite as middleware, so the web app, API and sockets share one origin on `PORT` (3000), the same as in production ([ADR 0010](../adr/0010-single-origin-development-server.md)). Server code reloads on save; the web app hot-reloads.
+- The NestJS server runs Vite as middleware, so the web app, API and sockets share one origin on `PORT` (3000), the same origin as in production ([ADR 0010](../adr/0010-single-origin-development-server.md)). Caddy is not involved, and with `SERVER_PORT` empty the server listens on `PORT` itself. Server code reloads on save; the web app hot-reloads.
 - Open the host screen at `http://127.0.0.1:3000/host`.
 - Phones can join through `http://<your network address>:3000`.
 - With `DEMO_MODE=true` you can play a full game without Spotify. Open phones in separate browser profiles or private windows: each browser keeps one player seat.
-- `npm run prod` builds the Docker image locally and runs it with your `.env`, so you can check the artifact that ships with one command.
+- `notch run prod` builds both images and runs them with your `.env` (`docker compose up --build`), so you can check what ships with one command.
 
 `make dev-setup` installs the [notch](https://github.com/twanman1412/notch-cli) Version pinned in `.notch-version` into `~/.local/bin` (set `NOTCH_INSTALL_DIR` for another folder, and make sure it is on your `PATH`). Every other command is a notch target, run from anywhere in the checkout:
 
@@ -136,15 +144,18 @@ notch run dev
 | `notch run build` | Builds the server to `dist/apps/server` and the web app to `dist/apps/web`. |
 | `notch run clean` | Removes build output, coverage and tool caches. |
 | `notch run web/test` | One project's target (`server`, `web` or `contracts`). Inside a project's folder, `notch run test -- -t Room` passes the arguments to Jest. |
+| `notch run prod` | Builds both images and runs them with your `.env`. |
+| `notch run server/image` | Builds the server's image, tagged with its Version (`track-arcade-server:<version>`). |
+| `notch run web/image` | Builds the web app's image, tagged with its Version (`track-arcade-web:<version>`). |
 
-CI runs `notch run lint`, `notch run build` and `notch run test`. `notch workspace` lists every project and target.
+CI runs `notch run lint`, `notch run build` and `notch run test`, then starts both images with Docker Compose and runs `scripts/smoke-test.sh` against them. `notch workspace` lists every project and target.
 
 ### How it fits together
 
 The repository is a notch Workspace of four projects, each with its own Version, tags and `CHANGELOG.md`: `track-arcade` (the root, the app you run), which bundles `server` and `web`, which both bundle `contracts`.
 
 - `libs/contracts`: the types and events shared by server and web app, and the scoring rule.
-- `apps/server`: NestJS. `game/room.ts` holds the game rules; `rooms/` tracks rooms, connections and reconnects; `gateway/` is the socket layer; `spotify/` reads playlists with the host's token.
-- `apps/web`: React. `host/` is the TV screen, `player/` the phone controller.
+- `apps/server`: NestJS, shipped as the `track-arcade-server` image. `game/room.ts` holds the game rules; `rooms/` tracks rooms, connections and reconnects; `gateway/` is the socket layer; `spotify/` reads playlists with the host's token. In production it serves only the API and Socket.IO.
+- `apps/web`: React, shipped as the `track-arcade-web` image: Caddy with the built web app (`apps/web/Caddyfile`). `host/` is the TV screen, `player/` the phone controller.
 
 The host's browser sends its Spotify token to the server once, when creating a room. The server reads the playlist with it and keeps the release years to itself until each guess. The token is not stored.

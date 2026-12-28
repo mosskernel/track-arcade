@@ -20,7 +20,7 @@ cp .env.example .env   # set SPOTIFY_CLIENT_ID
 docker compose up -d
 ```
 
-Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code. To serve it on a public HTTPS domain, add one more compose file — see the [setup guide](docs/guides/server-setup.md#4-add-https).
+This starts two containers, `server` and `web`, on one address. Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code. To serve it on a public HTTPS domain, add one more compose file — see the [setup guide](docs/guides/server-setup.md#4-add-https).
 
 Want to try it without Spotify? Set `DEMO_MODE=true` in `.env` to get a built-in demo playlist (no music).
 
@@ -33,8 +33,8 @@ A [notch](https://github.com/twanman1412/notch-cli) Workspace of four projects, 
 | Path | What it is |
 | :--- | :--- |
 | `.` | `track-arcade`, the product that operators run. Bundles server and web. |
-| `apps/server` | `server`: NestJS server with the game rules, rooms, Socket.IO gateway and Spotify playlist loading. Also serves the web app. Bundles contracts. |
-| `apps/web` | `web`: React + Vite web app, the host screen and the phone controller. Bundles contracts, uses server 1. |
+| `apps/server` | `server`: NestJS server with the game rules, rooms, Socket.IO gateway and Spotify playlist loading, shipped as the `track-arcade-server` image. In production it serves only the API and Socket.IO. Bundles contracts. |
+| `apps/web` | `web`: React + Vite web app, the host screen and the phone controller, shipped as the `track-arcade-web` image: Caddy with the built app, which proxies the API and Socket.IO to the server. Bundles contracts, uses server 1. |
 | `libs/contracts` | `contracts`: types and events shared by server and web app. |
 | `docs/` | [Guides](docs/guides/), [feature specs](docs/specs/), [architecture decisions](docs/adr/) and the [v1 design doc](docs/designs/). |
 | `DESIGN.md` | Visual design system. |
