@@ -111,6 +111,16 @@ docker compose up -d --build --remove-orphans
 
 Add `-f compose.yaml -f compose.https.yaml` when you run the HTTPS overlay. `--remove-orphans` removes containers of services that no longer exist: the first time you update from a version with a single `app` container (and the overlay's separate `caddy` container), it removes those, so they don't hold on to the ports.
 
+**Once, when you upgrade an HTTPS install from a version with a separate `caddy` container:** that container ran Caddy as root, so the certificates and keys in the `caddy_data` and `caddy_config` volumes belong to root and only root can read them. The web container runs Caddy as the unprivileged `caddy` user (uid and gid 1001), so without this step it can't read them, exits with `permission denied` and restarts over and over. Hand the volumes to that user after `git pull` and before you start the new containers:
+
+```bash
+git pull
+docker run --rm -v track-arcade_caddy_data:/data -v track-arcade_caddy_config:/config alpine chown -R 1001:1001 /data /config
+docker compose -f compose.yaml -f compose.https.yaml up -d --build --remove-orphans
+```
+
+The volume names start with the Compose project name, `track-arcade` when the checkout is in a folder of that name; `docker volume ls` shows yours. Plain HTTP installs and new HTTPS installs skip this step.
+
 A release of the app is a `v<version>` git tag plus release notes (the `server@`, `web@` and `contracts@` tags version its parts); there is no image to download. Each image is built only from its own project and `contracts`, so Compose recreates only the containers whose part changed. A release that changes only the web app (`web@…`) recreates `web` and leaves `server` running, so Rooms in progress carry on and phones reconnect. A release that changes the server restarts `server`, which ends every Room.
 
 ---
