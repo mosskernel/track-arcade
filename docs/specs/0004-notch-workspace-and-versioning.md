@@ -1,6 +1,6 @@
 # 0004. notch Workspace and versioning
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-27
 
 ## Problem
@@ -206,6 +206,10 @@ What the actions produce, from notch-action's spec, for reference in the criteri
 - **Until spec 0005, one image job.** Agreed with the maintainer: `release.yml` has a single image job between `release` and `publish`. It runs when `projects` contains `track-arcade` and builds the root `Dockerfile` from that tag, as `make release` did. The Dockerfile's build stage runs esbuild and `vite build` directly instead of `npm run build`. Spec 0005 replaces both with its two images.
 - **The Nx criterion excludes `docs/specs/` and `docs/plans/`**, agreed with the maintainer, since this spec itself names Nx. `ROADMAP.md` is rewritten so it no longer mentions Nx.
 - **Reading, the release workflow criteria** that need a push to `develop` or a release merge are checked after this change is merged, on the first release. Before that the workflows are checked statically.
+- **Found in implementation, workflow permissions:** `release-pr.yml` and `release.yml` give `GITHUB_TOKEN` only `contents: read`. notch-action does every write with `RELEASE_TOKEN`, as its README shows.
+- **Found in implementation, module boundaries:** besides relative imports through `apps/` or `libs/` and deep `@track-arcade/contracts/*` imports, `no-restricted-imports` also forbids a relative import into a sibling project's `src` (`../../server/src/…`). Nx's `no-restricted-globals` list for web (from `confusing-browser-globals`, which left with Nx) is inlined in `apps/web/eslint.config.mjs`.
+- **Found in implementation, `dev` waits for the first server build.** `esbuild.config.cjs` empties `dist/apps/server` when it starts, and `node --watch-path` started at the same moment keeps watching the deleted folder, so the server reloaded only once (as it likely did under Nx). `scripts/dev.sh` starts the server once a fresh `server.js` exists.
+- **Found in implementation, the first release is 1.1.0 for all four projects:** `develop` holds three unreleased `feat` commits since `v1.0.2` (#13, #15, #16). The migration commits alone release nothing. The web-only criterion (`chore(release): 2 projects`) is checked on a later web-only release.
 
 ## Acceptance criteria
 
