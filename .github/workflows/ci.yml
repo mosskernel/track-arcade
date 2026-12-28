@@ -55,11 +55,54 @@ jobs:
           grep -v '^DEMO_MODE=' .env.example > .env
           echo 'DEMO_MODE=true' >> .env
 
+      - name: Check the HTTPS overlay's config
+        env:
+          PUBLIC_URL: https://arcade.example.com
+        run: |
+          config=$(docker compose -f compose.yaml -f compose.https.yaml config --format json)
+          services=$(jq -c '.services | keys' <<<"$config")
+          volumes=$(jq -c '[.services.web.volumes[] | .source + ":" + .target]' <<<"$config")
+          site=$(jq -r '.services.web.environment.SITE_ADDRESS' <<<"$config")
+          echo "services $services, web volumes $volumes, site address $site"
+          [ "$services" = '["server","web"]' ] || { echo "::error::expected exactly server and web"; exit 1; }
+          [ "$volumes" = '["caddy_data:/data","caddy_config:/config"]' ] || { echo "::error::expected both volumes on web"; exit 1; }
+          [ "$site" = "$PUBLIC_URL" ] || { echo "::error::expected SITE_ADDRESS to be PUBLIC_URL"; exit 1; }
+
       - name: Build and start both images
         run: docker compose up -d --build
 
+      - name: Check what each image contains
+        run: |
+          found=$(docker run --rm --user root --entrypoint sh track-arcade-server:local -c 'find / -xdev -path "*/dist/apps/web" -print 2>/dev/null; true')
+          if [ -n "$found" ]; then
+            echo "::error::the server image contains $found"; exit 1
+          fi
+          if docker run --rm --entrypoint sh track-arcade-web:local -c 'command -v node'; then
+            echo "::error::the web image contains node"; exit 1
+          fi
+          echo "ok: no web build in the server image, no node in the web image"
+
       - name: Smoke-test the containers
         run: scripts/smoke-test.sh
+
+      - name: Check neither container runs as root
+        run: |
+          for service in server web; do
+            uid=$(docker compose exec -T "$service" id -u)
+            echo "$service runs as uid $uid"
+            [ "$uid" != 0 ] || { echo "::error::$service runs as root"; exit 1; }
+          done
+
+      - name: Check the server listens on loopback only
+        run: |
+          port=$(docker compose config --format json | jq -r '.services.server.environment.SERVER_PORT')
+          lan=$(ip -4 route get 1.1.1.1 | awk '{ for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1) }')
+          curl -fsS -o /dev/null "http://127.0.0.1:$port/api/config"
+          echo "ok: the server answers on 127.0.0.1:$port"
+          if curl -sS -m 5 -o /dev/null "http://$lan:$port/api/config" 2>/dev/null; then
+            echo "::error::the server answers on $lan:$port"; exit 1
+          fi
+          echo "ok: the server does not answer on $lan:$port"
 
       - name: Container logs
         if: always()
@@ -67,4 +110,4 @@ jobs:
 
       - name: Stop the containers
         if: always()
-        run: docker compose down
+        run: docker compose down --remove-orphans
