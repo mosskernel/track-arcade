@@ -211,35 +211,35 @@ What the actions produce, from notch-action's spec, for reference in the criteri
 
 Tooling
 
-- [ ] After a fresh clone, `make dev-setup` installs the notch Version in `.notch-version` into `~/.local/bin`, runs `npm ci` and writes `.env` with `DEMO_MODE=true`. A second run leaves an existing `.env` untouched.
-- [ ] `make dev-setup` warns when the install folder is not on the `PATH`. With `NOTCH_INSTALL_DIR` set, it installs there.
-- [ ] `scripts/install-notch.sh` with a Version that has no release exits 1 with one line on stderr, and leaves an installed notch as it was.
-- [ ] `notch workspace` at the root lists `track-arcade`, `server`, `web` and `contracts` with their Versions, targets and relationships (`bundles server 1.0.2, web 1.0.2`; `bundles contracts 1.0.2; uses server 1`), and exits 0.
-- [ ] `notch run build` produces `dist/apps/server/server.js` and `dist/apps/web/index.html`.
-- [ ] `notch run test` runs the Jest suites of all three projects, as many tests as before the migration, all passing.
-- [ ] `notch run web/test` from `apps/server` runs only the web tests.
-- [ ] `notch run server/test -- -t Room` runs only the server tests whose name matches `Room`.
-- [ ] `notch run lint` passes on the migrated code. It fails when a file breaks Prettier, an ESLint rule, or a type check in any project.
-- [ ] A relative import from `apps/web` into `libs/contracts/src`, or a deep import of `@track-arcade/contracts/...`, fails `notch run lint`.
-- [ ] `notch run dev` serves the web app, the API and Socket.IO on http://127.0.0.1:3000. A change to a server file restarts the server, a change to a web file hot-reloads, and one Ctrl-C stops both processes, with notch exiting 130.
-- [ ] `notch run format` rewrites a misformatted file. `notch run clean` removes `dist/` and `coverage/`.
-- [ ] `nx.json`, `project.json`, `jest.preset.js` and the root `jest.config.ts` no longer exist, and `npm ls nx` reports no `nx` package. No file outside `CHANGELOG.md`, the ADRs, `docs/designs/`, `docs/specs/` and `docs/plans/` mentions Nx.
-- [ ] `package.json` has `"private": true` and no `version`.
-- [ ] `make` has no target besides `dev-setup` (and the default help, if kept).
+- [x] After a fresh clone, `make dev-setup` installs the notch Version in `.notch-version` into `~/.local/bin`, runs `npm ci` and writes `.env` with `DEMO_MODE=true`. A second run leaves an existing `.env` untouched.
+- [x] `make dev-setup` warns when the install folder is not on the `PATH`. With `NOTCH_INSTALL_DIR` set, it installs there.
+- [x] `scripts/install-notch.sh` with a Version that has no release exits 1 with one line on stderr, and leaves an installed notch as it was.
+- [x] `notch workspace` at the root lists `track-arcade`, `server`, `web` and `contracts` with their Versions, targets and relationships (`bundles server 1.0.2, web 1.0.2`; `bundles contracts 1.0.2; uses server 1`), and exits 0.
+- [x] `notch run build` produces `dist/apps/server/server.js` and `dist/apps/web/index.html`.
+- [x] `notch run test` runs the Jest suites of all three projects, as many tests as before the migration, all passing.
+- [x] `notch run web/test` from `apps/server` runs only the web tests.
+- [x] `notch run server/test -- -t Room` runs only the server tests whose name matches `Room`.
+- [x] `notch run lint` passes on the migrated code. It fails when a file breaks Prettier, an ESLint rule, or a type check in any project.
+- [x] A relative import from `apps/web` into `libs/contracts/src`, or a deep import of `@track-arcade/contracts/...`, fails `notch run lint`.
+- [x] `notch run dev` serves the web app, the API and Socket.IO on http://127.0.0.1:3000. A change to a server file restarts the server, a change to a web file hot-reloads, and one Ctrl-C stops both processes, with notch exiting 130.
+- [x] `notch run format` rewrites a misformatted file. `notch run clean` removes `dist/` and `coverage/`.
+- [x] `nx.json`, `project.json`, `jest.preset.js` and the root `jest.config.ts` no longer exist, and `npm ls nx` reports no `nx` package. No file outside `CHANGELOG.md`, the ADRs, `docs/designs/`, `docs/specs/` and `docs/plans/` mentions Nx.
+- [x] `package.json` has `"private": true` and no `version`.
+- [x] `make` has no target besides `dev-setup` (and the default help, if kept).
 
 Versioning (each checked with `notch version --all --dry-run` from the tags at 1.0.2)
 
 - [ ] The tags `server@1.0.2`, `web@1.0.2` and `contracts@1.0.2` exist on the `v1.0.2` commit, on `origin`.
-- [ ] With only a `fix(web): …` commit, it reports web 1.0.2 → 1.0.3 and track-arcade 1.0.2 → 1.0.3, and nothing to release for server and contracts.
-- [ ] With only a `fix(contracts): …` commit, it reports contracts, server, web and track-arcade all 1.0.2 → 1.0.3.
-- [ ] With only a `feat(contracts): …` commit, all four go to 1.1.0.
-- [ ] With only a `feat(server)!: …` commit, server and track-arcade go to 2.0.0, web and contracts stay, and stderr warns `web uses server 1, but server is at 2.0.0`. With `server = "2"` in `apps/web/notch.toml`, the warning is gone.
-- [ ] With only a `docs: …` commit to root files, it reports nothing to release and exits 4. A `fix: …` commit to root files only (for example `compose.yaml`) bumps track-arcade alone.
-- [ ] After a real `notch version --all`, the recorded Versions in `[project.bundles]` match the new Versions, and `apps/web/notch.toml` still says `server = "1"`.
+- [x] With only a `fix(web): …` commit, it reports web 1.0.2 → 1.0.3 and track-arcade 1.0.2 → 1.0.3, and nothing to release for server and contracts.
+- [x] With only a `fix(contracts): …` commit, it reports contracts, server, web and track-arcade all 1.0.2 → 1.0.3.
+- [x] With only a `feat(contracts): …` commit, all four go to 1.1.0.
+- [x] With only a `feat(server)!: …` commit, server and track-arcade go to 2.0.0, web and contracts stay, and stderr warns `web uses server 1, but server is at 2.0.0`. With `server = "2"` in `apps/web/notch.toml`, the warning is gone.
+- [x] With only a `docs: …` commit to root files, it reports nothing to release and exits 4. A `fix: …` commit to root files only (for example `compose.yaml`) bumps track-arcade alone.
+- [x] After a real `notch version --all`, the recorded Versions in `[project.bundles]` match the new Versions, and `apps/web/notch.toml` still says `server = "1"`.
 
 Release workflows
 
-- [ ] `release-pr.yml` and `release.yml` use `twanman1412/notch-action/release-pr@v1`, `release@v1` and `publish@v1`, and hold no versioning, tagging or changelog scripts of their own. `release-pr.yml` has no manual `bump` input.
+- [x] `release-pr.yml` and `release.yml` use `twanman1412/notch-action/release-pr@v1`, `release@v1` and `publish@v1`, and hold no versioning, tagging or changelog scripts of their own. `release-pr.yml` has no manual `bump` input.
 - [ ] The `release-pr` run installs the notch Version in `.notch-version` (its log shows it).
 - [ ] A push to `develop` with a releasable change in `web` only force-pushes `release/next` with one commit, `chore(release): 2 projects`. That commit changes only `notch.toml`, `CHANGELOG.md`, `apps/web/notch.toml` and `apps/web/CHANGELOG.md`. The pull request into `master` has that title, and its table lists track-arcade 1.0.2 → 1.0.3 and web 1.0.2 → 1.0.3.
 - [ ] A later push with a contracts `feat` updates the same pull request to `chore(release): 4 projects`, with all four at 1.1.0.
@@ -251,5 +251,5 @@ Release workflows
 
 Documentation
 
-- [ ] AGENTS.md, README.md, ARCHITECTURE.md and `docs/guides/server-setup.md` describe `make dev-setup`, the notch targets and the four Versions in place of the Make and Nx commands. AGENTS.md says when to change `[project.uses]`.
-- [ ] ADR 0002 is marked superseded by ADR 0013.
+- [x] AGENTS.md, README.md, ARCHITECTURE.md and `docs/guides/server-setup.md` describe `make dev-setup`, the notch targets and the four Versions in place of the Make and Nx commands. AGENTS.md says when to change `[project.uses]`.
+- [x] ADR 0002 is marked superseded by ADR 0013.
