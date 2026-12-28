@@ -195,6 +195,15 @@ What the actions produce, from notch-action's spec, for reference in the criteri
 - **Changelogs change format.** notch writes sections without emoji headings or links. The Nx-written history in the root `CHANGELOG.md` stays as it is, below the new sections.
 - **Assumption:** the `RELEASE_TOKEN` secret stays as it is today: it may write contents and pull requests and push to `develop`.
 - **Assumption:** the Docker build runs the bundlers directly, not through notch, so the images don't need notch installed (see spec 0005).
+- **Reading, aggregate targets:** notch requires a `command`, so the root `build` and `test`, which only depend on member targets, run the no-op Step `true`.
+- **Reading, `lint`'s tsconfigs:** server and web check `tsconfig.app.json` and `tsconfig.spec.json`, contracts `tsconfig.lib.json` and `tsconfig.spec.json`. ESLint and `tsc` run through `npx` in the project's folder.
+- **Reading, `dev`:** its one Step is `bash scripts/dev.sh`, which starts the esbuild watcher and the server in the background. On Ctrl-C it stops both and then ends itself by SIGINT, because notch exits 130 only for a Step ended by the interrupt.
+- **Reading, the installer's Version:** `scripts/install-notch.sh` takes `$NOTCH_VERSION` when it is set and `.notch-version` otherwise, so CI and the criterion about a missing release can choose one. It is based on notch-cli's own installer.
+- **Reading, the web tests** move from Babel with `@nx/react/babel` to `ts-jest` with `tsconfig.spec.json`, as server and contracts already use, so no Babel presets are added. Each Jest config maps `@track-arcade/contracts` itself, which the Nx resolver did before.
+- **Reading, the ESLint rules** stay the ones Nx's presets applied, now configured from `@eslint/js`, `typescript-eslint`, `eslint-config-prettier` and, for web, the React, hooks, a11y and import plugins directly. `globals` becomes a direct devDependency.
+- **Reading, `package.json` scripts:** only `prod` (`docker compose up --build`) stays, until spec 0005 replaces it with `notch run prod`. `start` goes with Nx.
+- **Reading, CI** installs notch with `scripts/install-notch.sh` and puts its folder on the `PATH`, as contributors do.
+- **Reading, the release workflow criteria** that need a push to `develop` or a release merge are checked after this change is merged, on the first release. Before that the workflows are checked statically.
 
 ## Acceptance criteria
 
