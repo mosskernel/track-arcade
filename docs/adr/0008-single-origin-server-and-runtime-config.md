@@ -1,7 +1,7 @@
 # ADR 0008: Single-Origin Server and Runtime Configuration
 
 ## Status
-Accepted. Amended by [ADR 0009](./0009-two-layer-docker-compose-deployment.md): the join address now always comes from `PUBLIC_URL` (detected when unset), and deployment uses Docker Compose instead of a release tarball with a `.env` file.
+Superseded by [ADR 0014](./0014-separate-server-and-web-images-on-one-origin.md). Earlier amended by [ADR 0009](./0009-two-layer-docker-compose-deployment.md): the join address now always comes from `PUBLIC_URL` (detected when unset), and deployment uses Docker Compose instead of a release tarball with a `.env` file.
 
 ## Date
 2026-11-11

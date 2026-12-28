@@ -1,7 +1,7 @@
 # ADR 0009: Two-Layer Docker Compose Deployment, Built from Source
 
 ## Status
-Accepted
+Superseded by [ADR 0014](./0014-separate-server-and-web-images-on-one-origin.md)
 
 ## Date
 2026-12-12
