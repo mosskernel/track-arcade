@@ -2,7 +2,7 @@
 
 - **Spec:** [0005](../specs/0005-separate-server-and-web-images.md)
 - **Branch:** `feat/separate-server-and-web-images`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
