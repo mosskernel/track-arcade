@@ -1,8 +1,34 @@
+# Two containers on one address: Caddy in `web` serves the built web app on
+# PORT and proxies /api and /socket.io to the server on SERVER_PORT.
+#
+#   docker compose up -d --build
+#
+# Both use host networking so the server can detect the machine's real network
+# address and phones on the same network can reach it through the QR code, and
+# so Caddy reaches the server on 127.0.0.1.
 services:
-  app:
-    build: .
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    image: track-arcade-server:local
     env_file: .env
-    # Host networking so the server can detect the machine's real network address
-    # and phones on the same network can reach it through the QR code.
+    environment:
+      # Pin the server to loopback: it is reachable only through Caddy, never
+      # from the network directly, even though it uses host networking.
+      BIND_ADDRESS: 127.0.0.1
+      SERVER_PORT: ${SERVER_PORT:-3001}
+    network_mode: host
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: track-arcade-web:local
+    env_file: .env
+    environment:
+      SERVER_PORT: ${SERVER_PORT:-3001}
+      SITE_ADDRESS: ':${PORT:-3000}'
     network_mode: host
     restart: unless-stopped

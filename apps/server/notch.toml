@@ -21,3 +21,7 @@ command = [
     "npx tsc --noEmit -p tsconfig.app.json",
     "npx tsc --noEmit -p tsconfig.spec.json",
 ]
+
+[targets.image]
+description = "Build the server's Docker image, tagged with its Version"
+command = "bash ../../scripts/build-image.sh server"

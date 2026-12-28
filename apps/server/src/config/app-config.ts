@@ -1,40 +1,37 @@
 import { networkInterfaces } from 'node:os';
-import { resolve } from 'node:path';
 
 export interface AppConfig {
+    /** The public port people open (PORT): the server's own in dev, Caddy's in Compose. Default 3000. */
     port: number;
+    /**
+     * The port the server listens on (SERVER_PORT). Unset means `port`. In dev it is always `port`,
+     * because the server then serves the web app itself.
+     */
+    serverPort: number;
     /** Network interface the server listens on. Default 0.0.0.0 (all interfaces). */
     bindAddress: string;
     spotifyClientId: string;
     /** The address other devices use to reach this server (PUBLIC_URL). Null when not set. */
     publicUrl: string | null;
     demoMode: boolean;
-    /** Directory with the built web client; served when it exists. */
-    webDist: string;
-    /** Development only: run Vite as middleware for the web app (hot reload) instead of serving the build. */
+    /** Development only: run Vite as middleware for the web app (hot reload). */
     webDevServer: boolean;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
-/**
- * The built web client sits next to the server bundle (dist/apps/server/server.js
- * and dist/apps/web), so it is found relative to this file's location rather than
- * the working directory or an environment variable.
- */
-export function defaultWebDist(): string {
-    return resolve(__dirname, '../web');
-}
-
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+    const port = Number(env['PORT']) || 3000;
+    const webDevServer = env['WEB_DEV_SERVER'] === 'true';
+
     return {
-        port: Number(env['PORT']) || 3000,
+        port,
+        serverPort: webDevServer ? port : Number(env['SERVER_PORT']) || port,
         bindAddress: env['BIND_ADDRESS']?.trim() || '0.0.0.0',
         spotifyClientId: env['SPOTIFY_CLIENT_ID']?.trim() ?? '',
         publicUrl: env['PUBLIC_URL']?.trim().replace(/\/+$/, '') || null,
         demoMode: env['DEMO_MODE'] === 'true',
-        webDist: defaultWebDist(),
-        webDevServer: env['WEB_DEV_SERVER'] === 'true',
+        webDevServer,
     };
 }
 

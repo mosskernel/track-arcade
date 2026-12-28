@@ -26,7 +26,7 @@ describe('GameGateway (integration)', () => {
     const clients: Client[] = [];
 
     beforeAll(async () => {
-        app = await createApp({ ...loadConfig({}), demoMode: true, webDist: '/nonexistent' }, false);
+        app = await createApp({ ...loadConfig({}), demoMode: true }, false);
         await app.listen(0, '127.0.0.1');
         const { port } = app.getHttpServer().address() as AddressInfo;
         url = `http://127.0.0.1:${port}`;

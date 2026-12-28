@@ -19,7 +19,7 @@ A music party game for Spotify playlists. A [notch](https://github.com/twanman14
 - Work on a branch off `develop` (`feat/…`, `fix/…`, `chore/…`, `docs/…`), with [Conventional Commits](https://www.conventionalcommits.org/).
 - Pull requests are squash-merged into `develop`.
 - Each push to `develop` runs notch-action's `release-pr`: `notch version --all` on `release/next`, and one release pull request into `master` with the new Versions, each project's changelog section and notch's warnings at the top. Nothing to release closes an open one.
-- Merging it (as a merge commit) tags each released project and creates a draft GitHub release per tag. When `track-arcade` is released, CI builds its Docker image from the tag; then `publish` publishes the drafts and merges `master` back into `develop`. A failed image build leaves every draft unpublished, and rerunning the failed jobs finishes the release.
+- Merging it (as a merge commit) tags each released project and creates a draft GitHub release per tag. When `server` or `web` is released, CI builds that project's Docker image (`track-arcade-server`, `track-arcade-web`) from its tag, as a check; then `publish` publishes the drafts and merges `master` back into `develop`. A failed image build leaves every draft unpublished, and rerunning the failed jobs finishes the release.
 
 ## Versions
 
@@ -42,16 +42,19 @@ A project's own commits bump it. A new Version of a project it bundles raises it
 
 Run `make dev-setup` once: it installs the notch Version in `.notch-version`, runs `npm ci` and writes `.env` from `.env.example`. Everything else is a notch Target, run from anywhere in the repository:
 
-| Command               | Does                                                            |
-|-----------------------|-----------------------------------------------------------------|
-| `notch run dev`       | runs server and web app on http://127.0.0.1:3000, live reload   |
-| `notch run build`     | builds the server and the web app into `dist/`                  |
-| `notch run test`      | runs the tests of every project                                 |
-| `notch run lint`      | lints and type-checks every project, then checks formatting     |
-| `notch run format`    | formats everything with Prettier                                |
-| `notch run clean`     | removes build output, coverage and tool caches                  |
-| `notch run web/test`  | runs `<project>/<target>`: one project's Target, in any folder  |
-| `notch workspace`     | lists the projects, their Versions, Targets and relationships   |
+| Command                  | Does                                                              |
+|--------------------------|-------------------------------------------------------------------|
+| `notch run dev`          | runs server and web app on http://127.0.0.1:3000, live reload     |
+| `notch run build`        | builds the server and the web app into `dist/`                    |
+| `notch run test`         | runs the tests of every project                                   |
+| `notch run lint`         | lints and type-checks every project, then checks formatting       |
+| `notch run format`       | formats everything with Prettier                                  |
+| `notch run clean`        | removes build output, coverage and tool caches                    |
+| `notch run prod`         | builds both Docker images and runs them with `.env` (Compose)     |
+| `notch run server/image` | builds the server's image, `track-arcade-server:<version>`        |
+| `notch run web/image`    | builds the web app's image, `track-arcade-web:<version>`          |
+| `notch run web/test`     | runs `<project>/<target>`: one project's Target, in any folder    |
+| `notch workspace`        | lists the projects, their Versions, Targets and relationships     |
 
 Inside a project's folder a plain name means that project's Target: `cd apps/server && notch run test -- -t Room` runs the server tests matching `Room` (arguments after `--` go to Jest). At the root it means the repository-wide Target.
 
