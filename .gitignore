@@ -136,9 +136,6 @@ dist
 .pnp.*
 /.idea/
 
-# Nx
-.nx/cache
-.nx/workspace-data
 /tmp
 
 
