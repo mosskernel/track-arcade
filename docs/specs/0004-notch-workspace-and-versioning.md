@@ -229,7 +229,7 @@ Tooling
 
 Versioning (each checked with `notch version --all --dry-run` from the tags at 1.0.2)
 
-- [ ] The tags `server@1.0.2`, `web@1.0.2` and `contracts@1.0.2` exist on the `v1.0.2` commit, on `origin`.
+- [x] The tags `server@1.0.2`, `web@1.0.2` and `contracts@1.0.2` exist on the `v1.0.2` commit, on `origin`.
 - [x] With only a `fix(web): …` commit, it reports web 1.0.2 → 1.0.3 and track-arcade 1.0.2 → 1.0.3, and nothing to release for server and contracts.
 - [x] With only a `fix(contracts): …` commit, it reports contracts, server, web and track-arcade all 1.0.2 → 1.0.3.
 - [x] With only a `feat(contracts): …` commit, all four go to 1.1.0.

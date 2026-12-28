@@ -124,7 +124,7 @@ A task that finds it needs a package the core lacks stops and reports it, and th
   - The migration commits themselves (`chore`, `build`, `ci`, `docs`) must not count as releasable for the members; check `notch version --all --dry-run` on the integrated head and record what it reports.
 - **Verify (release workflows):** statically, now: task E's actionlint and grep, and a read against notch-action's README that each criterion's behaviour comes from the action with these inputs. Live, after this branch is merged (they need pushes to `develop` and a release merge): the `release-pr` log shows notch 0.2.0 being installed; the release pull request title, body and commit; a merge tags only the released projects, keeps drafts until the image job passes or is skipped, then publishes and merges back. Report these as open until the first release.
 - **Verify (docs):** ADR 0002 says superseded by ADR 0013 (already on this branch); task F's grep.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
