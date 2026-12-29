@@ -2,13 +2,13 @@
   "name": "track-arcade",
   "private": true,
   "description": "Music party game for Spotify playlists: guess whether each song came out before or after the year on screen.",
-  "homepage": "https://github.com/twanman1412/track-arcade#readme",
+  "homepage": "https://github.com/mosskernel/track-arcade#readme",
   "bugs": {
-    "url": "https://github.com/twanman1412/track-arcade/issues"
+    "url": "https://github.com/mosskernel/track-arcade/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/twanman1412/track-arcade.git"
+    "url": "git+https://github.com/mosskernel/track-arcade.git"
   },
   "license": "MIT",
   "author": "Twan Kuipers",

@@ -24,7 +24,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - id: notch
         run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
-      - uses: twanman1412/notch-action/release-pr@v1
+      - uses: mosskernel/notch-action/release-pr@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
           notch-version: ${{ steps.notch.outputs.version }}

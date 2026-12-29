@@ -14,7 +14,7 @@ See [how to play](docs/guides/how-to-play.md) for the rules.
 You need Docker (with the Compose plugin), a [Spotify app](docs/guides/server-setup.md#1-create-a-spotify-app) and Spotify Premium for the host.
 
 ```bash
-git clone git@github.com:twanman1412/track-arcade.git
+git clone git@github.com:mosskernel/track-arcade.git
 cd track-arcade
 cp .env.example .env   # set SPOTIFY_CLIENT_ID
 docker compose up -d
@@ -28,7 +28,7 @@ Spotify places limits on apps like this one: the host needs Premium, a Developme
 
 ## Project layout
 
-A [notch](https://github.com/twanman1412/notch-cli) Workspace of four projects, each with its own Version:
+A [notch](https://github.com/mosskernel/notch-cli) Workspace of four projects, each with its own Version:
 
 | Path | What it is |
 | :--- | :--- |

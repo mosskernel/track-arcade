@@ -1,6 +1,6 @@
 # Track Arcade
 
-A music party game for Spotify playlists. A [notch](https://github.com/twanman1412/notch-cli) Workspace: a NestJS server (`apps/server`), a React + Vite web app (`apps/web`) and shared contracts (`libs/contracts`), with the product (`track-arcade`) at the root. See [README.md](README.md).
+A music party game for Spotify playlists. A [notch](https://github.com/mosskernel/notch-cli) Workspace: a NestJS server (`apps/server`), a React + Vite web app (`apps/web`) and shared contracts (`libs/contracts`), with the product (`track-arcade`) at the root. See [README.md](README.md).
 
 ## Read first
 
@@ -62,4 +62,4 @@ Run `notch run lint` and `notch run test` before you commit.
 
 ## Issues
 
-Issues live in GitHub Issues for `twanman1412/track-arcade`, through the `gh` CLI. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) and the triage labels in [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+Issues live in GitHub Issues for `mosskernel/track-arcade`, through the `gh` CLI. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) and the triage labels in [docs/agents/triage-labels.md](docs/agents/triage-labels.md).

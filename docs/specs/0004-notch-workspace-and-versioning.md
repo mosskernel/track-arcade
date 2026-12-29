@@ -9,7 +9,7 @@ Nx runs every task in this repository, and it is heavy for what we use. Ten `@nx
 
 Releases version the whole repository as one number with `nx release`. That number can't say which parts changed: a fix to the phone controller and a change to the game server's protocol both just become "1.0.3".
 
-The maintainer builds [notch](https://github.com/twanman1412/notch-cli), a project-agnostic project manager with Workspaces, a Version per Project, and relationships between Projects (`bundles`, `uses`). It has never run a real multi-project repository. Track Arcade should be that repository: contributors run targets with notch, each part has its own Version, and the product's Version follows from its parts.
+The maintainer builds [notch](https://github.com/mosskernel/notch-cli), a project-agnostic project manager with Workspaces, a Version per Project, and relationships between Projects (`bundles`, `uses`). It has never run a real multi-project repository. Track Arcade should be that repository: contributors run targets with notch, each part has its own Version, and the product's Version follows from its parts.
 
 ## Behaviour
 
@@ -45,7 +45,7 @@ A project's own commits bump it as before. **Bundles** also bump it: a new Versi
 >
 > Later Lea merges `feat(server)!: rename the player:guess event`. The release raises server to 2.0.0 and track-arcade to 2.0.0, and the pull request opens with a warning: _web uses server 1, but server is at 2.0.0_. Lea updates the web app, sets `server = "2"` in `apps/web/notch.toml`, and the warning is gone.
 
-**Release pull request.** The release workflows are the reusable actions of [notch-action](https://github.com/twanman1412/notch-action) (`v1`), not scripts of our own. On each push to `develop`, `release-pr` runs `notch version --all` on `release/next` and opens or updates one pull request into `master`. The pull request has a table of the new Versions, each project's changelog section, and notch's warnings at the top.
+**Release pull request.** The release workflows are the reusable actions of [notch-action](https://github.com/mosskernel/notch-action) (`v1`), not scripts of our own. On each push to `develop`, `release-pr` runs `notch version --all` on `release/next` and opens or updates one pull request into `master`. The pull request has a table of the new Versions, each project's changelog section, and notch's warnings at the top.
 
 **Release.** The release pull request is merged with a merge commit, as today. `release` then tags each released project (`v1.0.3`, `web@1.0.3`, …) and creates a draft GitHub release for each tag. Our own jobs then build the images of the released apps ([spec 0005](0005-separate-server-and-web-images.md)). Finally, `publish` publishes the drafts and merges `master` back into `develop`. If a build fails, every release stays a draft, and rerunning the failed jobs finishes the release.
 
@@ -157,7 +157,7 @@ Target arguments (`-- <arg>...`) reach the last Step, so `server/test -- -t Room
 
 ### Release workflows
 
-Both use `twanman1412/notch-action/<action>@v1` with `token: ${{ secrets.RELEASE_TOKEN }}` and the default branches (`develop`, `master`, `release/next`). They have no `actions/checkout` of their own, except where noted.
+Both use `mosskernel/notch-action/<action>@v1` with `token: ${{ secrets.RELEASE_TOKEN }}` and the default branches (`develop`, `master`, `release/next`). They have no `actions/checkout` of their own, except where noted.
 
 - **`.github/workflows/release-pr.yml`**, on push to `develop`: one job. It first reads `.notch-version` (a sparse checkout of that file), then runs `release-pr` with `notch-version` set to it. There is no `workflow_dispatch` and no `bump` input.
 - **`.github/workflows/release.yml`**, when a pull request from `release/next` into `master` is merged:
@@ -243,7 +243,7 @@ Versioning (each checked with `notch version --all --dry-run` from the tags at 1
 
 Release workflows
 
-- [x] `release-pr.yml` and `release.yml` use `twanman1412/notch-action/release-pr@v1`, `release@v1` and `publish@v1`, and hold no versioning, tagging or changelog scripts of their own. `release-pr.yml` has no manual `bump` input.
+- [x] `release-pr.yml` and `release.yml` use `mosskernel/notch-action/release-pr@v1`, `release@v1` and `publish@v1`, and hold no versioning, tagging or changelog scripts of their own. `release-pr.yml` has no manual `bump` input.
 - [ ] The `release-pr` run installs the notch Version in `.notch-version` (its log shows it).
 - [ ] A push to `develop` with a releasable change in `web` only force-pushes `release/next` with one commit, `chore(release): 2 projects`. That commit changes only `notch.toml`, `CHANGELOG.md`, `apps/web/notch.toml` and `apps/web/CHANGELOG.md`. The pull request into `master` has that title, and its table lists track-arcade 1.0.2 → 1.0.3 and web 1.0.2 → 1.0.3.
 - [ ] A later push with a contracts `feat` updates the same pull request to `chore(release): 4 projects`, with all four at 1.1.0.

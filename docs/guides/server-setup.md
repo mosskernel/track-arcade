@@ -12,7 +12,7 @@ Where it runs is an infrastructure concern: the same application runs on a compu
 You need **Docker** (with the Compose plugin), a **git checkout of this repository** and a **Spotify app** (below). Linux is the supported platform; see the [Mac and Windows note](#mac-and-windows).
 
 ```bash
-git clone git@github.com:twanman1412/track-arcade.git
+git clone git@github.com:mosskernel/track-arcade.git
 cd track-arcade
 ```
 
@@ -144,7 +144,7 @@ notch run dev
 - With `DEMO_MODE=true` you can play a full game without Spotify. Open phones in separate browser profiles or private windows: each browser keeps one player seat.
 - `notch run prod` builds both images and runs them with your `.env` (`docker compose up --build`), so you can check what ships with one command.
 
-`make dev-setup` installs the [notch](https://github.com/twanman1412/notch-cli) Version pinned in `.notch-version` into `~/.local/bin` (set `NOTCH_INSTALL_DIR` for another folder, and make sure it is on your `PATH`). Every other command is a notch target, run from anywhere in the checkout:
+`make dev-setup` installs the [notch](https://github.com/mosskernel/notch-cli) Version pinned in `.notch-version` into `~/.local/bin` (set `NOTCH_INSTALL_DIR` for another folder, and make sure it is on your `PATH`). Every other command is a notch target, run from anywhere in the checkout:
 
 | Command | What it does |
 | :--- | :--- |

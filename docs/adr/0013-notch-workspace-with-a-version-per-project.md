@@ -7,7 +7,7 @@
 
 Since [ADR 0002](0002-nx-monorepo-structure.md), Nx has run the targets of the three projects (`apps/server`, `apps/web`, `libs/contracts`). It also infers the test, lint, type-check and Vite targets, supplies the ESLint and Jest presets and the Babel preset for the web tests, and versions the whole repository as one number with `nx release`. That takes about ten `@nx/*` packages, `nx.json` and a `project.json` per project. CI never used Nx's caching or `nx affected`. One number also hides which part changed.
 
-[notch](https://github.com/twanman1412/notch-cli) is the maintainer's own project manager. It runs targets declared in `notch.toml` and groups Projects into a Workspace (`notch-workspace.toml`). It versions each Project from the Conventional Commits that touch its own files, and it links Projects: a Project **bundles** another (a new Version of the bundled one raises it at least as much) or **uses** another (a new major Version only warns). Track Arcade is meant to be its first real Workspace, used to find out how well that works.
+[notch](https://github.com/mosskernel/notch-cli) is the maintainer's own project manager. It runs targets declared in `notch.toml` and groups Projects into a Workspace (`notch-workspace.toml`). It versions each Project from the Conventional Commits that touch its own files, and it links Projects: a Project **bundles** another (a new Version of the bundled one raises it at least as much) or **uses** another (a new major Version only warns). Track Arcade is meant to be its first real Workspace, used to find out how well that works.
 
 ## Decision
 
@@ -18,7 +18,7 @@ We replace Nx with a notch Workspace of four Members, each with its own Version,
 - `web` (`apps/web`, `web@x.y.z`), which bundles `contracts` and uses `server` major 1.
 - `track-arcade` (the root, `vx.y.z` as before), the product, which bundles `server` and `web`.
 
-The release runs `notch version --all` through the reusable actions of [notch-action](https://github.com/twanman1412/notch-action) (`release-pr`, `release`, `publish`), which make a tag and a GitHub release per project.
+The release runs `notch version --all` through the reusable actions of [notch-action](https://github.com/mosskernel/notch-action) (`release-pr`, `release`, `publish`), which make a tag and a GitHub release per project.
 
 The root project also holds the repository-wide targets (`build`, `test`, `lint`, `format`, `dev`, `clean`) as Dependencies on the Members' targets. Nx goes completely: ESLint, Jest, Vite and `tsc` run through their own CLIs and plain configs. The Makefile keeps only `dev-setup`, which installs the notch Version pinned in `.notch-version`.
 

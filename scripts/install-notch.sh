@@ -8,7 +8,7 @@
 # Based on notch-cli's scripts/install-notch.sh. Runs on macOS's bash 3.2 too.
 set -euo pipefail
 
-releases_url=https://github.com/twanman1412/notch-cli/releases
+releases_url=https://github.com/mosskernel/notch-cli/releases
 version_file=$(cd "$(dirname "$0")/.." && pwd)/.notch-version
 temp_dir=
 staging_dir=
