@@ -12,10 +12,32 @@ server = "1"
 [targets.build]
 description = "Build the web app into dist/apps/web/ with Vite"
 command = "npx vite build"
+inputs = [
+    "src",
+    "!src/**/*.spec.ts",
+    "!src/**/*.spec.tsx",
+    "public",
+    "index.html",
+    "vite.config.mts",
+    "tsconfig.json",
+    "tsconfig.app.json",
+    "../../tsconfig.base.json",
+    "../../libs/contracts/src",
+    "!../../libs/contracts/src/**/*.spec.ts",
+    "../../package-lock.json",
+]
+outputs = ["../../dist/apps/web"]
 
 [targets.test]
 description = "Run the web app's Jest tests"
 command = "npx jest -c jest.config.cts"
+inputs = [
+    "**",
+    "!vite.config.*.timestamp*",
+    "../../tsconfig.base.json",
+    "../../libs/contracts/src",
+    "../../package-lock.json",
+]
 
 [targets.lint]
 description = "Lint the web app with ESLint and type-check its app and spec tsconfigs"
@@ -23,6 +45,14 @@ command = [
     "npx eslint .",
     "npx tsc --noEmit -p tsconfig.app.json",
     "npx tsc --noEmit -p tsconfig.spec.json",
+]
+inputs = [
+    "**",
+    "!vite.config.*.timestamp*",
+    "../../tsconfig.base.json",
+    "../../libs/contracts/src",
+    "../../package-lock.json",
+    "../../eslint.config.mjs",
 ]
 
 [targets.image]

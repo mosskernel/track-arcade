@@ -56,6 +56,8 @@ Run `make dev-setup` once: it installs the notch Version in `.notch-version`, ru
 | `notch run web/test`     | runs `<project>/<target>`: one project's Target, in any folder    |
 | `notch workspace`        | lists the projects, their Versions, Targets and relationships     |
 
+`notch run -j auto lint test` runs independent Targets at the same time, one per core; add `--keep-going` to see every failure instead of the first. The members' `build`, `test` and `lint` declare their `inputs`, so notch skips them (`up to date`) while nothing they read has changed. When you add a file a Target reads outside the patterns in its `notch.toml`, add it there, or notch will skip a Target that should run. `--force` runs them anyway, as CI does. notch keeps its fingerprints in each project's git-ignored `.notch/`, which `notch run clean` removes.
+
 Inside a project's folder a plain name means that project's Target: `cd apps/server && notch run test -- -t Room` runs the server tests matching `Room` (arguments after `--` go to Jest). At the root it means the repository-wide Target.
 
 Run `notch run lint` and `notch run test` before you commit.
