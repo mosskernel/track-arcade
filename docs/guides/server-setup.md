@@ -158,7 +158,9 @@ notch run dev
 | `notch run server/image` | Builds the server's image, tagged with its Version (`track-arcade-server:<version>`). |
 | `notch run web/image` | Builds the web app's image, tagged with its Version (`track-arcade-web:<version>`). |
 
-CI runs `notch run lint`, `notch run build` and `notch run test`, then starts both images with Docker Compose and runs `scripts/smoke-test.sh` against them. `notch workspace` lists every project and target.
+Add `-j auto` to run independent targets at the same time. The projects' `build`, `test` and `lint` are skipped while nothing they read has changed; `--force` runs them anyway.
+
+CI runs `notch run lint`, `notch run build` and `notch run test` (with `-j auto --force`), then starts both images with Docker Compose and runs `scripts/smoke-test.sh` against them. `notch workspace` lists every project and target.
 
 ### How it fits together
 

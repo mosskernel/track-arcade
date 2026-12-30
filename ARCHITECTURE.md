@@ -11,7 +11,7 @@ The repository is a notch Workspace ([`notch-workspace.toml`](notch-workspace.to
 | Task                     | Command                | Notes                                                                                         |
 |--------------------------|------------------------|-----------------------------------------------------------------------------------------------|
 | Install, write `.env`    | `make dev-setup`       | installs notch from `.notch-version`, `npm ci`, then `.env` with `DEMO_MODE=true`             |
-| Dev server (live reload) | `notch run dev`        | `server/build`, then `scripts/dev.sh`: esbuild watch + Vite middleware, http://127.0.0.1:3000 |
+| Dev server (live reload) | `notch run dev`        | `server/build`, then `dev:bundle` (esbuild watch, a service) and `dev:server` (Node + Vite middleware), http://127.0.0.1:3000 |
 | Build                    | `notch run build`      | `server/build` and `web/build`: `dist/apps/server/server.js` and `dist/apps/web/`             |
 | Test                     | `notch run test`       | Jest in all three projects (214 server, 182 web, 50 contracts tests)                          |
 | One project's tests      | `notch run web/test`   | in a project's folder: `notch run test -- -t Room` passes the arguments to Jest               |
@@ -23,7 +23,7 @@ The repository is a notch Workspace ([`notch-workspace.toml`](notch-workspace.to
 | Build and run the images | `notch run prod`       | `docker compose up --build` with your `.env`                                                  |
 | One project's image      | `notch run server/image` | `scripts/build-image.sh`: `track-arcade-server:<version>` (`web/image` likewise)            |
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) installs notch with [`scripts/install-notch.sh`](scripts/install-notch.sh), runs `notch run lint`, `notch run build`, `notch run test`, then starts both images with Docker Compose and runs [`scripts/smoke-test.sh`](scripts/smoke-test.sh) (`/api/config`, `/`, `/join/ABCD`, the Socket.IO handshake). [`release-pr.yml`](.github/workflows/release-pr.yml) and [`release.yml`](.github/workflows/release.yml) wire up notch-action's `release-pr`, `release` and `publish`: one release pull request from `release/next` into `master`, then a tag and a draft GitHub release per released project, the `server-image` and `web-image` jobs, which build a project's image from its tag when that project is released, and publishing (see AGENTS.md and ADR 0013).
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) installs notch with [`scripts/install-notch.sh`](scripts/install-notch.sh), runs `notch run lint`, `notch run build`, `notch run test` (with `-j auto --force`), then starts both images with Docker Compose and runs [`scripts/smoke-test.sh`](scripts/smoke-test.sh) (`/api/config`, `/`, `/join/ABCD`, the Socket.IO handshake). [`release-pr.yml`](.github/workflows/release-pr.yml) and [`release.yml`](.github/workflows/release.yml) wire up notch-action's `release-pr`, `release` and `publish`: one release pull request from `release/next` into `master`, then a tag and a draft GitHub release per released project, the `server-image` and `web-image` jobs, which build a project's image from its tag when that project is released, and publishing (see AGENTS.md and ADR 0013).
 
 ## Layout
 

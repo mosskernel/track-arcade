@@ -25,14 +25,33 @@ depends_on = ["contracts/lint", "server/lint", "web/lint"]
 description = "Format everything with Prettier"
 command = "npx prettier --write ."
 
+# The server and the web app on one origin with live reload (ADR 0010): esbuild
+# rebuilds the server bundle on every change, Node restarts the server when the
+# bundle changes, and the server mounts Vite so the web app hot-reloads. They
+# run from the root, where the server finds .env and apps/web.
 [targets.dev]
 description = "Run the server and web app on http://127.0.0.1:3000 with live reload"
-command = "bash scripts/dev.sh"
+parallel = ["dev:bundle", "dev:server"]
+# Stops at once on a build error, which the watching bundler would only log.
 depends_on = ["server/build"]
+
+# A service: dev:server starts once the bundle is there. The first step removes
+# the bundle server/build made, so that only a new one counts as ready, and
+# Node's watcher follows the folder the bundler writes, not a deleted one.
+[targets."dev:bundle"]
+description = "Rebuild the server bundle on every change"
+command = ["rm -rf dist/apps/server", "node apps/server/esbuild.config.cjs --watch"]
+ready = "test -f dist/apps/server/server.js"
+
+[targets."dev:server"]
+description = "Run the server bundle with the Vite middleware, restarting it when the bundle changes"
+command = "node --enable-source-maps --watch-path=dist/apps/server dist/apps/server/server.js"
+env = { WEB_DEV_SERVER = "true" }
+depends_on = ["dev:bundle"]
 
 [targets.clean]
 description = "Remove build output, coverage and tool caches"
-command = "rm -rf dist coverage out node_modules/.vite .eslintcache"
+command = "rm -rf dist coverage out node_modules/.vite .eslintcache .notch apps/*/.notch libs/*/.notch"
 
 [targets.prod]
 description = "Build both images and run them with .env"

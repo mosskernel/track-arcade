@@ -26,7 +26,7 @@ jobs:
         run: |
           NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: notch run lint
+      - run: notch run -j auto --keep-going --force lint
 
   build-test:
     runs-on: ubuntu-latest
@@ -41,8 +41,8 @@ jobs:
         run: |
           NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: notch run build
-      - run: notch run test
+      - run: notch run -j auto --force build
+      - run: notch run -j auto --keep-going --force test
 
   compose:
     name: Compose build and smoke test
