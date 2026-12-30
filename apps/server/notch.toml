@@ -1,10 +1,10 @@
 [project]
 name = "server"
-version = "1.0.2"
+version = "1.1.0"
 tag = "server@{version}"
 
 [project.bundles]
-contracts = "1.0.2"
+contracts = "1.1.0"
 
 [targets.build]
 description = "Bundle the server into dist/apps/server/server.js with esbuild"
