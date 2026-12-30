@@ -1,10 +1,10 @@
 [project]
 name = "web"
-version = "1.0.2"
+version = "1.1.0"
 tag = "web@{version}"
 
 [project.bundles]
-contracts = "1.0.2"
+contracts = "1.1.0"
 
 [project.uses]
 server = "1"

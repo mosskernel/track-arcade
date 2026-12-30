@@ -1,10 +1,10 @@
 [project]
 name = "track-arcade"
-version = "1.0.2"
+version = "1.1.0"
 
 [project.bundles]
-server = "1.0.2"
-web = "1.0.2"
+server = "1.1.0"
+web = "1.1.0"
 
 [targets.build]
 description = "Build the server and the web app into dist/"

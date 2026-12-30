@@ -1,6 +1,6 @@
 [project]
 name = "contracts"
-version = "1.0.2"
+version = "1.1.0"
 tag = "contracts@{version}"
 
 [targets.test]
