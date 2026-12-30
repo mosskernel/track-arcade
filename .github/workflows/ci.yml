@@ -22,10 +22,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install notch
-        run: |
-          NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - id: notch
+        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: ${{ steps.notch.outputs.version }}
       - run: notch run -j auto --keep-going --force lint
 
   build-test:
@@ -37,10 +38,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install notch
-        run: |
-          NOTCH_INSTALL_DIR="$HOME/.local/bin" scripts/install-notch.sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - id: notch
+        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: ${{ steps.notch.outputs.version }}
       - run: notch run -j auto --force build
       - run: notch run -j auto --keep-going --force test
 
