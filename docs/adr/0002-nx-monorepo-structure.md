@@ -1,7 +1,7 @@
 # ADR 0002: Adopt Nx Monorepo Architecture
 
 ## Status
-Accepted
+Superseded by [ADR 0013](./0013-notch-workspace-with-a-version-per-project.md)
 
 ## Date
 2026-10-25

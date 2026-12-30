@@ -14,13 +14,13 @@ See [how to play](docs/guides/how-to-play.md) for the rules.
 You need Docker (with the Compose plugin), a [Spotify app](docs/guides/server-setup.md#1-create-a-spotify-app) and Spotify Premium for the host.
 
 ```bash
-git clone git@github.com:twanman1412/track-arcade.git
+git clone git@github.com:mosskernel/track-arcade.git
 cd track-arcade
 cp .env.example .env   # set SPOTIFY_CLIENT_ID
 docker compose up -d
 ```
 
-Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code. To serve it on a public HTTPS domain, add one more compose file — see the [setup guide](docs/guides/server-setup.md#4-add-https).
+This starts two containers, `server` and `web`, on one address. Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code. To serve it on a public HTTPS domain, add one more compose file — see the [setup guide](docs/guides/server-setup.md#4-add-https).
 
 Want to try it without Spotify? Set `DEMO_MODE=true` in `.env` to get a built-in demo playlist (no music).
 
@@ -28,28 +28,29 @@ Spotify places limits on apps like this one: the host needs Premium, a Developme
 
 ## Project layout
 
-An [Nx](https://nx.dev) monorepo:
+A [notch](https://github.com/mosskernel/notch-cli) Workspace of four projects, each with its own Version:
 
 | Path | What it is |
 | :--- | :--- |
-| `apps/server` | NestJS server: game rules, rooms, Socket.IO gateway, Spotify playlist loading. Also serves the web app. |
-| `apps/web` | React + Vite web app: the host screen and the phone controller. |
-| `libs/contracts` | Types and events shared by server and web app. |
+| `.` | `track-arcade`, the product that operators run. Bundles server and web. |
+| `apps/server` | `server`: NestJS server with the game rules, rooms, Socket.IO gateway and Spotify playlist loading, shipped as the `track-arcade-server` image. In production it serves only the API and Socket.IO. Bundles contracts. |
+| `apps/web` | `web`: React + Vite web app, the host screen and the phone controller, shipped as the `track-arcade-web` image: Caddy with the built app, which proxies the API and Socket.IO to the server. Bundles contracts, uses server 1. |
+| `libs/contracts` | `contracts`: types and events shared by server and web app. |
 | `docs/` | [Guides](docs/guides/), [feature specs](docs/specs/), [architecture decisions](docs/adr/) and the [v1 design doc](docs/designs/). |
 | `DESIGN.md` | Visual design system. |
 
 To work on it you need Node.js 22:
 
 ```bash
-make dev-setup   # install dependencies, write .env with DEMO_MODE=true
-make dev         # server and web app on http://127.0.0.1:3000, with live reload
+make dev-setup   # install notch, install dependencies, write .env with DEMO_MODE=true
+notch run dev    # server and web app on http://127.0.0.1:3000, with live reload
 ```
 
-`make help` lists the other targets; `make lint`, `make test` and `make build` are what CI runs.
+`notch workspace` lists the projects and their targets; `notch run lint`, `notch run build` and `notch run test` are what CI runs. Each project has its own tags (`server@…`, `web@…`, `contracts@…`, and `v…` for the product) and `CHANGELOG.md`; see [AGENTS.md](AGENTS.md#versions).
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md). Next up (v1.1): Remote mode and configurable game settings.
+See [ROADMAP.md](ROADMAP.md). Next up (v1.1): configurable game settings and game modes, starting with Timeline.
 
 ## License
 

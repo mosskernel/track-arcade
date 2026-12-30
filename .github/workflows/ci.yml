@@ -12,9 +12,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  NX_NO_CLOUD: true
-
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -25,7 +22,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: make lint
+      - id: notch
+        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: ${{ steps.notch.outputs.version }}
+      - run: notch run -j auto --keep-going --force lint
 
   build-test:
     runs-on: ubuntu-latest
@@ -36,37 +38,78 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: make build
-      - run: make test
+      - id: notch
+        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: ${{ steps.notch.outputs.version }}
+      - run: notch run -j auto --force build
+      - run: notch run -j auto --keep-going --force test
 
-  docker-image:
-    name: Docker image build and smoke test
+  compose:
+    name: Compose build and smoke test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build the Docker image
-        run: docker build -t track-arcade:ci .
-
-      - name: Smoke-test the container
+      - name: Write .env in demo mode
         run: |
-          docker run -d --name track-arcade-ci -e DEMO_MODE=true -p 3000:3000 track-arcade:ci
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3000/api/config >/dev/null 2>&1; then
-              echo "Server is up"
-              break
-            fi
-            echo "Waiting for the server to start... ($i)"
-            sleep 2
+          grep -v '^DEMO_MODE=' .env.example > .env
+          echo 'DEMO_MODE=true' >> .env
+
+      - name: Check the HTTPS overlay's config
+        env:
+          PUBLIC_URL: https://arcade.example.com
+        run: |
+          config=$(docker compose -f compose.yaml -f compose.https.yaml config --format json)
+          services=$(jq -c '.services | keys' <<<"$config")
+          volumes=$(jq -c '[.services.web.volumes[] | .source + ":" + .target]' <<<"$config")
+          site=$(jq -r '.services.web.environment.SITE_ADDRESS' <<<"$config")
+          echo "services $services, web volumes $volumes, site address $site"
+          [ "$services" = '["server","web"]' ] || { echo "::error::expected exactly server and web"; exit 1; }
+          [ "$volumes" = '["caddy_data:/data","caddy_config:/config"]' ] || { echo "::error::expected both volumes on web"; exit 1; }
+          [ "$site" = "$PUBLIC_URL" ] || { echo "::error::expected SITE_ADDRESS to be PUBLIC_URL"; exit 1; }
+
+      - name: Build and start both images
+        run: docker compose up -d --build
+
+      - name: Check what each image contains
+        run: |
+          found=$(docker run --rm --user root --entrypoint sh track-arcade-server:local -c 'find / -xdev -path "*/dist/apps/web" -print 2>/dev/null; true')
+          if [ -n "$found" ]; then
+            echo "::error::the server image contains $found"; exit 1
+          fi
+          if docker run --rm --entrypoint sh track-arcade-web:local -c 'command -v node'; then
+            echo "::error::the web image contains node"; exit 1
+          fi
+          echo "ok: no web build in the server image, no node in the web image"
+
+      - name: Smoke-test the containers
+        run: scripts/smoke-test.sh
+
+      - name: Check neither container runs as root
+        run: |
+          for service in server web; do
+            uid=$(docker compose exec -T "$service" id -u)
+            echo "$service runs as uid $uid"
+            [ "$uid" != 0 ] || { echo "::error::$service runs as root"; exit 1; }
           done
-          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/config)
-          echo "GET /api/config -> $code"
-          test "$code" = "200"
+
+      - name: Check the server listens on loopback only
+        run: |
+          port=$(docker compose config --format json | jq -r '.services.server.environment.SERVER_PORT')
+          lan=$(ip -4 route get 1.1.1.1 | awk '{ for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1) }')
+          curl -fsS -o /dev/null "http://127.0.0.1:$port/api/config"
+          echo "ok: the server answers on 127.0.0.1:$port"
+          if curl -sS -m 5 -o /dev/null "http://$lan:$port/api/config" 2>/dev/null; then
+            echo "::error::the server answers on $lan:$port"; exit 1
+          fi
+          echo "ok: the server does not answer on $lan:$port"
 
       - name: Container logs
         if: always()
-        run: docker logs track-arcade-ci || true
+        run: docker compose logs
 
-      - name: Stop the container
+      - name: Stop the containers
         if: always()
-        run: docker rm -f track-arcade-ci || true
+        run: docker compose down --remove-orphans

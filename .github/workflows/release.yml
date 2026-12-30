@@ -1,8 +1,10 @@
 name: Release
 
-# Runs when the release pull request from release/next merges into master:
-# tags the version, creates the GitHub release, builds the Docker image, and merges
-# master back into develop.
+# Runs when the release pull request from release/next merges into master: tags
+# the released Projects with draft GitHub releases, builds the server and web
+# images from their tags when those Projects are released, then publishes the
+# drafts and merges master back into develop. A failed image build keeps every
+# draft unpublished.
 
 on:
   pull_request:
@@ -10,67 +12,84 @@ on:
     branches: [master]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
-env:
-  NX_NO_CLOUD: true
-
 jobs:
-  tag:
-    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'release/next'
+  release:
+    if: github.event.pull_request.merged && github.event.pull_request.head.ref == 'release/next'
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      projects: ${{ steps.release.outputs.projects }}
     steps:
-      - uses: actions/checkout@v7
+      - id: release
+        uses: mosskernel/notch-action/release@v1
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
-          fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN }}
-      - id: version
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Tag and create the GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          TAG: v${{ steps.version.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "$TAG"
-          git push origin "$TAG"
+          draft: true
 
-          awk '/^## /{n++} n==1' CHANGELOG.md > "$RUNNER_TEMP/changelog.md"
-          gh release create "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/changelog.md" --verify-tag
-
-  # A release ships no artifacts: operators build the image from a checkout
-  # (ADR 0009). make release builds it once more as a check on the tagged code.
-  image:
-    needs: tag
+  # A release ships no artifacts: operators build the images from a checkout.
+  # Each job builds one Project's image from its tag, as a check on the tagged
+  # code, and runs only when the release includes that Project.
+  server-image:
+    needs: release
+    if: contains(fromJSON(needs.release.outputs.projects).*.name, 'server')
     runs-on: ubuntu-latest
     steps:
+      - id: project
+        env:
+          PROJECTS: ${{ needs.release.outputs.projects }}
+        run: |
+          jq -r '.[] | select(.name == "server") | "tag=\(.tag)"' <<<"$PROJECTS" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
-          ref: v${{ needs.tag.outputs.version }}
-      - run: make release
+          ref: ${{ steps.project.outputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: notch
+        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: ${{ steps.notch.outputs.version }}
+      - run: notch run server/image
 
-  back-merge:
-    needs: tag
+  web-image:
+    needs: release
+    if: contains(fromJSON(needs.release.outputs.projects).*.name, 'web')
     runs-on: ubuntu-latest
     steps:
+      - id: project
+        env:
+          PROJECTS: ${{ needs.release.outputs.projects }}
+        run: |
+          jq -r '.[] | select(.name == "web") | "tag=\(.tag)"' <<<"$PROJECTS" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
-          ref: develop
-          fetch-depth: 0
+          ref: ${{ steps.project.outputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: notch
+        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
+      - uses: mosskernel/notch-action/install@v1
+        with:
+          notch-version: ${{ steps.notch.outputs.version }}
+      - run: notch run web/image
+
+  publish:
+    needs: [release, server-image, web-image]
+    if: ${{ !failure() && !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: mosskernel/notch-action/publish@v1
+        with:
           token: ${{ secrets.RELEASE_TOKEN }}
-      - name: Merge master into develop
-        env:
-          VERSION: ${{ needs.tag.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git merge --no-ff origin/master -m "chore(release): merge v$VERSION back into develop"
-          git push origin develop
+          projects: ${{ needs.release.outputs.projects }}

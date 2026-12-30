@@ -1,0 +1,27 @@
+[project]
+name = "contracts"
+version = "1.1.0"
+tag = "contracts@{version}"
+
+[targets.test]
+description = "Run the contracts' Jest tests"
+command = "npx jest -c jest.config.cts"
+inputs = [
+    "**",
+    "../../tsconfig.base.json",
+    "../../package-lock.json",
+]
+
+[targets.lint]
+description = "Lint the contracts with ESLint and type-check their lib and spec tsconfigs"
+command = [
+    "npx eslint .",
+    "npx tsc --noEmit -p tsconfig.lib.json",
+    "npx tsc --noEmit -p tsconfig.spec.json",
+]
+inputs = [
+    "**",
+    "../../tsconfig.base.json",
+    "../../package-lock.json",
+    "../../eslint.config.mjs",
+]
